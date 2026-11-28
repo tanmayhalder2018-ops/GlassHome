@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { GraduationCap, Mail, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
 import { useApp, useData } from '../lib/store';
 import type { Teacher } from '../lib/types';
-import { attStats, occurrences } from '../lib/derive';
+import { occurrences } from '../lib/derive';
 import { addDays, fmtDate, fmtPhone, fmtTime } from '../lib/format';
 import { openWhatsApp, waNumber } from '../lib/share';
 import { Avatar, Badge, Button, Card, EmptyState, Field, IconButton, Input, Modal, PageHeader, Select, Textarea, useUi } from '../components/ui';
@@ -46,7 +46,7 @@ function TeacherProfile({ teacher: t, onClose }: { teacher: Teacher | null; onCl
   if (!t) return null;
   const batches = d.batches.filter((b) => b.teacherId === t.id);
   const studentIds = new Set(d.students.filter((s) => batches.some((b) => b.id === s.batchId)).map((s) => s.id));
-  const st = attStats(d.attendance.filter((a) => studentIds.has(a.studentId) && a.date >= addDays(d.meta.today, -30)));
+  const classes30 = d.classlog.filter((c) => studentIds.has(c.studentId) && c.date >= addDays(d.meta.today, -30)).length;
   const week = occurrences(d.batches, d.classes, d.meta.today, addDays(d.meta.today, 6), d.meta.today).filter((o) => o.teacherId === t.id);
   const wa = waNumber(t.whatsapp, t.phone);
   return (
@@ -57,7 +57,7 @@ function TeacherProfile({ teacher: t, onClose }: { teacher: Teacher | null; onCl
           <p className="flex items-center gap-2"><Mail className="size-4 faint" />{t.email || '—'}</p>
           {wa && <Button size="sm" icon={<MessageCircle className="size-4 text-emerald-600" />} onClick={() => openWhatsApp(wa, `Hello ${t.name},\n`)}>WhatsApp</Button>}
           {t.notes && <p className="pt-2 muted">{t.notes}</p>}
-          <div className="pt-3"><p className="label">Attendance overview · last 30 days</p><p className="num text-[22px] font-semibold">{st.pct === null ? '—' : `${st.pct}%`}</p><p className="text-[12.5px] muted">{st.present} present · {st.absent} absent · {st.leave} leave across {studentIds.size} students</p></div>
+          <div className="pt-3"><p className="label">Classes · last 30 days</p><p className="num text-[22px] font-semibold">{classes30}</p><p className="text-[12.5px] muted">class dates recorded for {studentIds.size} student(s) in their batches</p></div>
         </div>
         <div>
           <p className="label">Assigned batches</p>

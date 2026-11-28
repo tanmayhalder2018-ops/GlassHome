@@ -14,7 +14,7 @@
  * =====================================================================
  */
 
-var API_VERSION = '3.1.0';
+var API_VERSION = '3.2.0';
 var PASSWORD_ITERATIONS = 300;
 var ROLE_ADMIN = 'Admin', ROLE_STAFF = 'Staff';
 
@@ -24,7 +24,7 @@ var PRO_SCHEMA = {
     ['id', 'Student ID', 'text'], ['name', 'Student Name'], ['phone', 'Phone', 'text'], ['parentName', 'Parent Name'],
     ['instrument', 'Instrument'], ['batch', 'Batch'], ['fee', 'Monthly Fee', 'num'], ['joinDate', 'Join Date', 'date'], ['status', 'Status'],
     ['whatsapp', 'WhatsApp', 'text'], ['email', 'Email'], ['address', 'Address'], ['photo', 'Photo', 'text'],
-    ['courseId', 'Course ID', 'text'], ['batchId', 'Batch ID', 'text'], ['notes', 'Notes'], ['updatedAt', 'Updated At', 'text'], ['billing', 'Billing']] },
+    ['courseId', 'Course ID', 'text'], ['batchId', 'Batch ID', 'text'], ['notes', 'Notes'], ['updatedAt', 'Updated At', 'text'], ['billing', 'Billing'], ['classesPerMonth', 'Classes Per Month', 'num']] },
   fees: { sheet: 'Fees', cols: [
     ['studentId', 'Student ID', 'text'], ['studentName', 'Student Name'], ['month', 'Month', 'month'], ['amount', 'Amount', 'num'],
     ['paid', 'Paid', 'num'], ['due', 'Due', 'num'], ['paymentDate', 'Payment Date', 'date']] },
@@ -35,6 +35,9 @@ var PRO_SCHEMA = {
     ['remaining', 'Remaining Balance', 'num'], ['nextDueDate', 'Next Due Date', 'date'], ['invoiceNo', 'Invoice No', 'text'],
     ['status', 'Status'], ['notes', 'Notes'], ['requestId', 'Request ID', 'text'], ['recordedBy', 'Recorded By'],
     ['createdAt', 'Created At', 'text'], ['voidReason', 'Void Reason']] },
+  classlog: { sheet: 'Class Log', key: 'id', cols: [
+    ['id', 'Entry ID', 'text'], ['studentId', 'Student ID', 'text'], ['studentName', 'Student Name'], ['date', 'Date', 'date'],
+    ['month', 'Month', 'month'], ['note', 'Note'], ['createdBy', 'Created By'], ['createdAt', 'Created At', 'text']] },
   attendance: { sheet: 'Attendance', cols: [
     ['date', 'Date', 'date'], ['studentId', 'Student ID', 'text'], ['studentName', 'Student Name'], ['status', 'Present/Absent'],
     ['batchId', 'Batch ID', 'text'], ['markedAt', 'Marked At', 'text'], ['markedBy', 'Marked By']] },
@@ -90,6 +93,7 @@ var DEFAULT_SETTINGS = {
   expenseCategories: 'Rent,Electricity,Internet,Instruments & Repairs,Teacher Payment,Marketing,Studio Equipment,Miscellaneous',
   feeStartMonth: DEFAULT_FEE_START_MONTH,
   defaultBilling: 'Postpaid',
+  classesPerMonth: '4',
   feeDueDay: '10',
   reminderDaysBefore: '5',
   calendarSync: 'true',
@@ -148,6 +152,8 @@ var API_ROUTES = {
   'classes.save': [function (d) { return saveSimple_('classes', d, 'CLS', validateClass_); }, ROLE_STAFF, true],
   'classes.delete': [function (d) { return deleteSimple_('classes', d.id); }, ROLE_STAFF, true],
   'attendance.save': [apiSaveAttendance_, ROLE_STAFF, true],
+  'classes.addDates': [apiAddClassDates_, ROLE_STAFF, true],
+  'classes.removeDate': [apiRemoveClassDate_, ROLE_STAFF, true],
   'payments.record': [apiRecordPayment_, ROLE_STAFF, true],
   'payments.void': [apiVoidPayment_, ROLE_ADMIN, true],
   'payments.studentStatus': [function (d) { return studentFeeStatus_(d.studentId); }, ROLE_STAFF],
@@ -311,6 +317,7 @@ function apiSaveSettings_(d) {
     if (k === 'feeStartMonth' && monthIndex_(v) < 0) throw apiError_('Fee start month must look like "November 2026".');
     if (k === 'feeDueDay' && !(+v >= 1 && +v <= 28)) throw apiError_('Fee due day must be between 1 and 28.');
     if (k === 'defaultBilling' && v !== 'Postpaid' && v !== 'Prepaid') throw apiError_('Default billing must be Postpaid or Prepaid.');
+    if (k === 'classesPerMonth' && !(+v >= 1 && +v <= 31 && Math.floor(+v) === +v)) throw apiError_('Classes per month must be a whole number from 1 to 31.');
     if (k === 'invoicePrefix' && !/^[A-Z0-9-]{1,10}$/i.test(v)) throw apiError_('Invoice prefix: letters, numbers or "-" (max 10).');
     if (k === 'paymentMethods' && !v.split(',').filter(function (x) { return x.trim(); }).length) throw apiError_('Add at least one payment method.');
     setSetting_(k, v); changed.push(k);
@@ -449,6 +456,7 @@ function apiBootstrap_() {
     teachers: rowsOf_('teachers'),
     classes: rowsOf_('classes'),
     attendance: rowsOf_('attendance'),
+    classlog: rowsOf_('classlog'),
     fees: fees,
     payments: rowsOf_('payments'),
     pending: pendingFor_(students, fees),
@@ -646,7 +654,8 @@ function apiSaveStudent_(d) {
     whatsapp: s.whatsapp ? cleanPhone_(s.whatsapp) : '', email: cleanText_(s.email, 120).toLowerCase(), address: cleanText_(s.address, 300),
     courseId: cleanText_(s.courseId, 20), batchId: cleanText_(s.batchId, 20), fee: Number(s.fee), notes: cleanText_(s.notes, 500),
     joinDate: s.joinDate ? isoDate_(s.joinDate) : '', status: s.status === 'Inactive' ? 'Inactive' : 'Active',
-    billing: s.billing === 'Prepaid' || s.billing === 'Postpaid' ? s.billing : (existing ? existing.billing : '')
+    billing: s.billing === 'Prepaid' || s.billing === 'Postpaid' ? s.billing : (existing ? existing.billing : ''),
+    classesPerMonth: s.classesPerMonth === undefined ? (existing ? existing.classesPerMonth : '') : (String(s.classesPerMonth).trim() === '' ? '' : Number(s.classesPerMonth))
   };
   if (!c.name) throw apiError_('Student name is required.');
   if (!c.phone) throw apiError_('Enter a valid 10-digit phone number.');
@@ -654,6 +663,7 @@ function apiSaveStudent_(d) {
   if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) throw apiError_('Email address is not valid.');
   if (String(s.fee).trim() === '' || !isFinite(c.fee) || c.fee < 0 || c.fee > 100000) throw apiError_('Enter a valid monthly fee.');
   if (s.joinDate && !c.joinDate) throw apiError_('Admission date is not valid.');
+  if (c.classesPerMonth !== '' && !(c.classesPerMonth >= 1 && c.classesPerMonth <= 31 && Math.floor(c.classesPerMonth) === c.classesPerMonth)) throw apiError_('Classes per month must be a whole number from 1 to 31.');
   var course = c.courseId ? findBy_('courses', 'id', c.courseId) : null;
   if (c.courseId && !course) throw apiError_('Selected course does not exist.');
   var batch = c.batchId ? findBy_('batches', 'id', c.batchId) : null;
@@ -1127,4 +1137,41 @@ function apiRunCleanup_(d) {
     backup: backup, feeRowsDeleted: Object.keys(feeDelete).length, paymentsDeleted: Object.keys(payDelete).length, paymentsVoided: voided, needsReview: s.needsReview,
     replace: { fees: rowsOf_('fees'), payments: rowsOf_('payments'), pending: pendingFor_(rowsOf_('students'), rowsOf_('fees')) }
   };
+}
+
+// ---------------------------------------------------------------------
+// Class dates: the dates each student had a class, kept per month and
+// printed on that month's invoice. (Replaces attendance in the app.)
+// ---------------------------------------------------------------------
+/** { studentId, dates: [...] }  or  { studentIds: [...], date }  -> adds the missing dates */
+function apiAddClassDates_(d) {
+  var pairs = [];
+  if (d.studentIds && d.studentIds.length) (d.studentIds || []).forEach(function (id) { pairs.push([String(id), d.date]); });
+  else (d.dates || []).forEach(function (dt) { pairs.push([String(d.studentId || ''), dt]); });
+  if (!pairs.length) throw apiError_('Choose at least one student and date.');
+  if (pairs.length > 400) throw apiError_('Too many dates at once.');
+  var today = todayIso_(), note = cleanText_(d.note, 200), have = {}, max = 0, added = [], skipped = 0;
+  readTable_('classlog').rows.forEach(function (r) { have[r.studentId + '|' + r.date] = 1; var m = String(r.id).match(/^CL(\d+)$/); if (m) max = Math.max(max, +m[1]); });
+  pairs.forEach(function (p) {
+    var s = findBy_('students', 'id', p[0]);
+    if (!s) throw apiError_('Student not found.');
+    var date = isoDate_(p[1]);
+    if (!date) throw apiError_('Date is not valid.');
+    if (date > today) throw apiError_('Class dates cannot be in the future.');
+    if (have[s.id + '|' + date]) { skipped++; return; }
+    have[s.id + '|' + date] = 1; max++;
+    var row = { id: 'CL' + ('0000' + max).slice(-5), studentId: s.id, studentName: s.name, date: date, month: monthLabel_(monthIndex_(date.slice(0, 7))), note: note, createdBy: REQ_.user.username, createdAt: nowIso_() };
+    writeRow_('classlog', row);
+    added.push(row);
+  });
+  if (added.length) audit_('classes.addDates', 'classlog', added.length === 1 ? added[0].id : added.length + ' dates', { students: pairs.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }) });
+  return { added: added.length, skipped: skipped, delta: { classlog: added } };
+}
+
+function apiRemoveClassDate_(d) {
+  var r = findBy_('classlog', 'id', d.id);
+  if (!r) throw apiError_('Class date not found. Please refresh.');
+  deleteRowAt_('classlog', r._row);
+  audit_('classes.removeDate', 'classlog', r.id, { studentId: r.studentId, date: r.date });
+  return { removed: { classlog: [r.id] } };
 }

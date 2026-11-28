@@ -177,21 +177,41 @@ async function run(label, ctxOpts) {
   assert.match(await page.getByTestId('occ').first().textContent(), /Cancelled/);
   step('schedule: today’s Guitar Weekdays class shown and cancelled for this date only');
 
-  // ---- attendance
-  await go('Attendance');
-  await page.getByTestId('att-row').filter({ hasText: 'Asha Test' }).getByRole('radio', { name: 'Absent' }).click();
-  await page.getByTestId('att-row').filter({ hasText: 'Dipa Test' }).getByRole('radio', { name: 'Leave' }).click();
-  await page.getByTestId('att-rest').click();
-  assert.match(await page.getByTestId('att-summary').textContent(), /2 present1 absent1 leave0 not marked/);
-  await page.getByTestId('att-save').click();
-  await toast(/Saved · 2 present, 1 absent, 1 leave/);
-  step('attendance: Absent + Leave + “mark rest present”, saved (2/1/1)');
+  // ---- classes (class dates per student, replaces attendance)
+  await go('Classes');
+  for (const n of ['Asha Test', 'Dipa Test']) await page.getByTestId('cls-row').filter({ hasText: n }).getByRole('checkbox').check();
+  await page.getByTestId('cls-bulk-add').click();
+  await toast(/added for 2 student\(s\)/);
+  assert.match(await page.getByTestId('cls-row').filter({ hasText: 'Asha Test' }).getByTestId('cls-count').textContent(), /^1\/4$/);
+  await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByTestId('cls-add').click();
+  await modal().getByTestId('cls-save').click();
+  await toast(/1 class date\(s\) added for Riya Sen/);
+  await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByTestId('cls-add').click();
+  await modal().getByTestId('cls-save').click();
+  await toast(/already there/);
+  step('classes: one date added for 2 ticked students; a date added for Riya; same date twice is skipped');
 
   // ---- refresh: data persists, session kept
   await page.reload();
-  await page.getByTestId('att-summary').waitFor();
-  assert.match(await page.getByTestId('att-summary').textContent(), /2 present1 absent1 leave/);
-  step('refresh: still logged in, attendance reloaded from the database');
+  await page.getByTestId('cls-row').first().waitFor();
+  assert.match(await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByTestId('cls-count').textContent(), /^1\/4$/);
+  step('refresh: still logged in, class dates reloaded from the database');
+
+  // ---- class dates appear on the student profile and on the invoice
+  await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByRole('link').click();
+  await page.getByTestId('profile-name').waitFor();
+  await page.getByRole('tab', { name: /Classes/ }).click();
+  await page.getByTestId('profile-class-dates').first().waitFor();
+  await go('Invoices');
+  await page.getByTestId('invoices-table').locator('tr', { hasText: 'Riya Sen' }).click();
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.getByTestId('inv-download').click()]);
+  const pdfPath = await dl2.path();
+  try {
+    const text = require('child_process').execFileSync('pdftotext', [pdfPath, '-']).toString();
+    assert.match(text, new RegExp(`CLASS DATES[\\s\\S]*${CUR} · 1 class`), 'class dates printed on the invoice');
+  } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  await page.keyboard.press('Escape');
+  step('class dates shown on the profile and printed on the invoice (reprint)');
 
   // ---- reminders
   await go('Reminders');
@@ -296,7 +316,7 @@ async function run(label, ctxOpts) {
   await page.getByRole('button', { name: 'Dark theme' }).click();
   await page.waitForTimeout(400); // let colour transitions finish
   await shot('4-dark');
-  for (const p of ['Students', 'Payments', 'Attendance', 'Class Schedule', 'Reports']) { await go(p); await noSideScroll(p); }
+  for (const p of ['Students', 'Payments', 'Classes', 'Class Schedule', 'Reports']) { await go(p); await noSideScroll(p); }
   if (mobile) { await go('Students'); await shot('5-students'); await page.getByTestId('students-cards').waitFor({ timeout: 5000 }); }
   step(`dark theme; no sideways scrolling on any page${mobile ? '; student list uses cards on phones' : ''}`);
 

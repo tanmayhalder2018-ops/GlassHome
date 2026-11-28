@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, BadgeIndianRupee, CalendarCheck, CalendarDays, Clock, HandCoins, IndianRupee, Plus, UserCheck, UserMinus, UserPlus, Users, Wallet } from 'lucide-react';
 import { useApp, useData } from '../lib/store';
 import type { Payment } from '../lib/types';
-import { attStats, dueSummaries, expensesByMonth, lastMonths, occurrences, revenueByMonth, upcomingDues, validPayments, weekStart } from '../lib/derive';
+import { classTarget, dueSummaries, expensesByMonth, lastMonths, occurrences, revenueByMonth, upcomingDues, validPayments } from '../lib/derive';
 import { addDays, compactRupees, fmtDate, fmtTime, monthIndexOfIso, monthLabel, rupees, shortMonth } from '../lib/format';
-import { Avatar, Badge, Button, Card, EmptyState, PageHeader, StatCard } from '../components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, PageHeader, Progress, StatCard } from '../components/ui';
 import { Bars, HBars, Lines } from '../components/charts';
 import { InvoiceDialog, PaymentForm } from '../components/finance';
 
@@ -25,18 +25,18 @@ export default function Dashboard() {
     const dues = dueSummaries(d);
     const occToday = occurrences(d.batches, d.classes, today, today, today);
     const occNext = occurrences(d.batches, d.classes, addDays(today, 1), addDays(today, 7), today).filter((o) => o.status !== 'Cancelled');
-    const attToday = attStats(d.attendance.filter((a) => a.date === today));
-    const attMonth = attStats(d.attendance.filter((a) => monthIndexOfIso(a.date) === cur));
+    const curLabel = monthLabel(cur);
+    const classRows = active.map((s) => ({ s, n: d.classlog.filter((c) => c.studentId === s.id && c.month === curLabel).length, target: classTarget(d, s) })).sort((a, b) => a.n / a.target - b.n / b.target || a.s.name.localeCompare(b.s.name));
+    const classesThisMonth = d.classlog.filter((c) => c.month === curLabel).length;
+    const classesToday = d.classlog.filter((c) => c.date === today).length;
     // student growth: students admitted on or before the end of each month (excluding those archived before then is not tracked, so this is total enrolled)
     const growth = months.map((mi) => ({ m: shortMonth(mi), students: d.students.filter((s) => monthIndexOfIso(s.joinDate) <= mi).length, new: d.students.filter((s) => monthIndexOfIso(s.joinDate) === mi).length }));
     const courseCounts = new Map<string, number>();
     active.forEach((s) => { const n = d.courses.find((c) => c.id === s.courseId)?.name || s.instrument || 'Not set'; courseCounts.set(n, (courseCounts.get(n) || 0) + 1); });
-    const weeks = Array.from({ length: 8 }, (_, i) => addDays(weekStart(today), -7 * (7 - i)));
-    const attWeeks = weeks.map((w) => { const rows = d.attendance.filter((a) => a.date >= w && a.date < addDays(w, 7)); const s = attStats(rows); return { w: fmtDate(w, { day: 'numeric', month: 'short' }), Present: s.present, Absent: s.absent, Leave: s.leave }; });
     const methods = new Map<string, number>();
     valid.filter((p) => monthIndexOfIso(p.date) === cur).forEach((p) => methods.set(p.method || 'Other', (methods.get(p.method || 'Other') || 0) + Number(p.amount)));
     return {
-      active, months, valid, dues, occToday, occNext, attToday, attMonth, growth, attWeeks,
+      active, months, valid, dues, occToday, occNext, growth, classRows, classesThisMonth, classesToday,
       inactive: d.students.length - active.length,
       newAdmissions: d.students.filter((s) => monthIndexOfIso(s.joinDate) === cur).length,
       revenueThisMonth: rev.get(cur) || 0, revenuePrev: rev.get(cur - 1) || 0,
@@ -56,7 +56,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user?.name?.split(' ')[0] || ''}`} description={`${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${d.settings.academyName}`}
-        actions={<><Link to="/attendance"><Button icon={<CalendarCheck className="size-4" />}>Mark attendance</Button></Link><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay">Record payment</Button></>} />
+        actions={<><Link to="/classes"><Button icon={<CalendarCheck className="size-4" />}>Add class dates</Button></Link><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay">Record payment</Button></>} />
 
       {!d.meta.setupDone && isAdmin && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
@@ -92,13 +92,13 @@ export default function Dashboard() {
       <div className="mt-5 grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
         <Card title="Student growth" action={<span className="text-[12px] faint">Total enrolled</span>}><Lines data={m.growth} xKey="m" series={[{ key: 'students', name: 'Students' }]} fmt={(v) => String(v)} height={200} label="Student growth line chart" /></Card>
         <Card title="Course distribution" action={<span className="text-[12px] faint">Active students</span>}>{m.courses.length ? <HBars data={m.courses} fmt={(v) => String(v)} label="Active students per course" /> : <EmptyState title="No active students" />}</Card>
-        <Card title="Attendance overview" action={<Link to="/attendance" className="text-[12.5px] muted hover:text-[var(--text)]">Open</Link>}>
-          <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-[var(--surface-2)] py-2"><p className="num text-[18px] font-semibold">{m.attToday.present}</p><p className="text-[11.5px] muted">Present today</p></div>
-            <div className="rounded-lg bg-[var(--surface-2)] py-2"><p className="num text-[18px] font-semibold">{m.attToday.absent}</p><p className="text-[11.5px] muted">Absent today</p></div>
-            <div className="rounded-lg bg-[var(--surface-2)] py-2"><p className="num text-[18px] font-semibold">{m.attMonth.pct === null ? '—' : `${m.attMonth.pct}%`}</p><p className="text-[11.5px] muted">This month</p></div>
+        <Card title="Classes this month" action={<Link to="/classes" className="text-[12.5px] muted hover:text-[var(--text)]">Open</Link>}>
+          <div className="mb-3 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg bg-[var(--surface-2)] py-2"><p className="num text-[18px] font-semibold" data-testid="dash-classes-month">{m.classesThisMonth}</p><p className="text-[11.5px] muted">Class dates in {monthLabel(cur).split(' ')[0]}</p></div>
+            <div className="rounded-lg bg-[var(--surface-2)] py-2"><p className="num text-[18px] font-semibold">{m.classesToday}</p><p className="text-[11.5px] muted">Today</p></div>
           </div>
-          <Bars data={m.attWeeks} xKey="w" stacked series={[{ key: 'Present', name: 'Present' }, { key: 'Absent', name: 'Absent' }, { key: 'Leave', name: 'Leave' }]} fmt={(v) => String(v)} height={170} label="Weekly attendance stacked bar chart" />
+          {!m.classRows.length ? <p className="text-[13px] muted">No active students.</p> : <ul className="space-y-2">{m.classRows.slice(0, 6).map((r) => (
+            <li key={r.s.id} className="flex items-center gap-3 text-[13px]"><Link to={`/students/${r.s.id}`} className="min-w-0 flex-1 truncate">{r.s.name}</Link><span className="w-24"><Progress value={(r.n / r.target) * 100} tone={r.n >= r.target ? 'green' : r.n ? 'amber' : 'neutral'} /></span><span className="num w-10 text-right muted">{r.n}/{r.target}</span></li>))}</ul>}
         </Card>
       </div>
 

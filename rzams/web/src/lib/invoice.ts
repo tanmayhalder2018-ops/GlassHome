@@ -27,11 +27,11 @@ async function dataUrl(path: string) {
   assetCache.set(path, url); return url;
 }
 
-export interface InvoiceInput { payment: Payment; student?: Student; batchName?: string; settings: Settings }
+export interface InvoiceInput { payment: Payment; student?: Student; batchName?: string; settings: Settings; classDates?: { month: string; dates: string[] }[] }
 
 export function invoiceFileName(p: Payment) { return `${p.invoiceNo || 'Receipt-' + p.id}_${(p.studentName || '').replace(/[^\w]+/g, '-')}.pdf`; }
 
-export async function buildInvoicePdf({ payment: p, student, batchName, settings }: InvoiceInput): Promise<Blob> {
+export async function buildInvoicePdf({ payment: p, student, batchName, settings, classDates }: InvoiceInput): Promise<Blob> {
   const [{ jsPDF }, fonts, logo, tml] = await Promise.all([
     import('jspdf'), loadFonts(), settings.logo ? Promise.resolve(settings.logo) : dataUrl('/brand/rza-logo.png'), dataUrl('/brand/tml-logo.png'),
   ]);
@@ -114,6 +114,22 @@ export async function buildInvoicePdf({ payment: p, student, batchName, settings
       y += 7; doc.setDrawColor(244, 244, 245); doc.line(L, y, R, y);
     });
     y += 7;
+  }
+
+  // ---- class dates for the months billed
+  const cd = (classDates || []).filter((c) => c.dates.length);
+  if (cd.length) {
+    font('600', 7.5, SOFT); doc.text('CLASS DATES', L, y); y += 5;
+    cd.forEach((c) => {
+      const label = `${c.month} · ${c.dates.length} class${c.dates.length === 1 ? '' : 'es'}: `;
+      font('600', 8.5, INK); doc.text(label, L, y);
+      const lw = doc.getTextWidth(label);
+      font('400', 8.5, MUTED);
+      const lines = doc.splitTextToSize(c.dates.map((d) => fmtDate(d, { weekday: 'short', day: 'numeric', month: 'short' })).join(', '), R - L - lw);
+      doc.text(lines, L + lw, y);
+      y += 4.6 * Math.max(1, lines.length) + 1.5;
+    });
+    y += 4;
   }
 
   // ---- info boxes

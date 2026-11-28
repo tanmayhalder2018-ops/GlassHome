@@ -125,9 +125,9 @@ Existing tabs (columns 1–N unchanged; new columns appended at the end):
 
 | Tab | Columns |
 |---|---|
-| **Students** | Student ID, Student Name, Phone, Parent Name, Instrument, Batch, Monthly Fee, Join Date, Status, *+ WhatsApp, Email, Address, Photo (small JPEG, private), Course ID, Batch ID, Notes, Updated At* |
+| **Students** | Student ID, Student Name, Phone, Parent Name, Instrument, Batch, Monthly Fee, Join Date, Status, *+ WhatsApp, Email, Address, Photo (small JPEG, private), Course ID, Batch ID, Notes, Updated At, Billing (Postpaid/Prepaid), Classes Per Month* |
 | **Fees** (monthly ledger) | Student ID, Student Name, Month, Amount, Paid, Due, Payment Date |
-| **Attendance** | Date, Student ID, Student Name, Present/Absent (Present / Absent / Leave), *+ Batch ID, Marked At, Marked By* |
+| **Attendance** | Date, Student ID, Student Name, Present/Absent, *+ Batch ID, Marked At, Marked By* – kept for history; the app now uses **Class Log** instead |
 | **Studio Clients** | Client Name, Phone, Project Name, Total Amount, Advance, Due, Status |
 | **Tasks** | Date, Task, Priority, Status, Notes |
 
@@ -141,6 +141,7 @@ New tabs:
 | **Teachers** | Teacher ID, Name, Phone, WhatsApp, Email, Courses, Status, Joined, Notes |
 | **Classes** (one-off classes and single-date changes to a batch) | Class ID, Date, Start Time, End Time, Batch ID, Teacher ID, Course ID, Location, Status, Title, Notes, Created At |
 | **Expenses** | Expense ID, Date, Category, Description, Amount, Method, Created By, Created At |
+| **Class Log** (dates each student had class; printed on that month's invoice) | Entry ID, Student ID, Student Name, Date, Month, Note, Created By, Created At |
 | **Reminders** | Reminder ID, Date, Student ID, Student Name, Phone, Amount, Months, Message, Channel, Status, Created By |
 | **Settings** | Key, Value (academy details, logo, invoice prefix & sequence, templates, fee rules) |
 | **Users** | Username, Name, Role (Admin/Staff), Password Hash, Salt, Status, Created At, Last Login |

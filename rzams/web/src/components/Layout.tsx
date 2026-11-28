@@ -11,7 +11,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   { group: 'Academy', items: [
     { to: '/students', label: 'Students', icon: <Users /> },
     { to: '/courses', label: 'Courses & Batches', icon: <BookOpen /> },
-    { to: '/attendance', label: 'Attendance', icon: <CalendarCheck /> },
+    { to: '/classes', label: 'Classes', icon: <CalendarCheck /> },
     { to: '/schedule', label: 'Class Schedule', icon: <CalendarDays /> },
     { to: '/teachers', label: 'Teachers', icon: <GraduationCap /> },
   ] },

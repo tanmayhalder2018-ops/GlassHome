@@ -11,7 +11,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Students = lazy(() => import('./pages/Students'));
 const StudentProfile = lazy(() => import('./pages/StudentProfile'));
 const Courses = lazy(() => import('./pages/Courses'));
-const Attendance = lazy(() => import('./pages/Attendance'));
+const Classes = lazy(() => import('./pages/Classes'));
 const Payments = lazy(() => import('./pages/Payments'));
 const Invoices = lazy(() => import('./pages/Invoices'));
 const Reminders = lazy(() => import('./pages/Reminders'));
@@ -35,7 +35,8 @@ function Gate() {
           <Route path="students" element={<Students />} />
           <Route path="students/:id" element={<StudentProfile />} />
           <Route path="courses" element={<Courses />} />
-          <Route path="attendance" element={<Attendance />} />
+          <Route path="classes" element={<Classes />} />
+          <Route path="attendance" element={<Navigate to="/classes" replace />} />
           <Route path="payments" element={<Payments />} />
           <Route path="invoices" element={<Invoices />} />
           <Route path="reminders" element={<Reminders />} />

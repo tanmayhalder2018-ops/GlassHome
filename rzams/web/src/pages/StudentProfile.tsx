@@ -3,15 +3,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, ArrowLeft, Bell, CalendarDays, FileText, Mail, MapPin, MessageCircle, Pencil, Phone, Trash2, Wallet } from 'lucide-react';
 import { useApp, useData } from '../lib/store';
 import type { Payment } from '../lib/types';
-import { attStats, batchOf, billingOf, courseName, feeDueDate, occurrences, payStatus } from '../lib/derive';
-import { addDays, fmtDate, fmtPhone, fmtTime, monthIndexOfIso, monthLabel, rupees } from '../lib/format';
+import { batchOf, billingOf, classTarget, courseName, feeDueDate, occurrences, payStatus } from '../lib/derive';
+import { addDays, fmtDate, fmtPhone, fmtTime, monthIndex, monthLabel, rupees } from '../lib/format';
 import { waNumber, openWhatsApp } from '../lib/share';
-import { Avatar, Badge, Button, Card, EmptyState, Progress, StatCard, TableWrap, Tabs, useUi } from '../components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, StatCard, TableWrap, Tabs, useUi } from '../components/ui';
 import StudentForm from '../components/StudentForm';
 import { InvoiceDialog, PaymentForm, ReminderDialog } from '../components/finance';
 import { payTone } from './Students';
+import { AddDates } from './Classes';
 
-type Tab = 'overview' | 'attendance' | 'payments' | 'dues' | 'schedule';
+type Tab = 'overview' | 'classes' | 'payments' | 'dues' | 'schedule';
 
 export default function StudentProfile() {
   const { id = '' } = useParams();
@@ -24,9 +25,10 @@ export default function StudentProfile() {
   const [paying, setPaying] = useState(false);
   const [invoice, setInvoice] = useState<Payment | null>(null);
   const [remind, setRemind] = useState(false);
+  const [addingDates, setAddingDates] = useState(false);
   const s = d.students.find((x) => x.id === id);
 
-  const att = useMemo(() => d.attendance.filter((a) => a.studentId === id).sort((a, b) => b.date.localeCompare(a.date)), [d.attendance, id]);
+  const cls = useMemo(() => d.classlog.filter((c) => c.studentId === id).sort((a, b) => b.date.localeCompare(a.date)), [d.classlog, id]);
   const pays = useMemo(() => d.payments.filter((p) => p.studentId === id).sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt)), [d.payments, id]);
   const dues = useMemo(() => d.pending.filter((p) => p.studentId === id).sort((a, b) => a.monthIndex - b.monthIndex), [d.pending, id]);
   const fees = useMemo(() => d.fees.filter((f) => f.studentId === id), [d.fees, id]);
@@ -36,14 +38,13 @@ export default function StudentProfile() {
   const teacher = batch ? d.teachers.find((t) => t.id === batch.teacherId) : undefined;
   const due = dues.reduce((a, p) => a + p.due, 0);
   const totalPaid = pays.filter((p) => p.status !== 'Void').reduce((a, p) => a + Number(p.amount), 0);
-  const st = attStats(att);
   const cur = d.meta.currentMonthIndex;
-  const thisMonth = attStats(att.filter((a) => monthIndexOfIso(a.date) === cur));
+  const target = classTarget(d, s);
+  const thisMonthClasses = cls.filter((c) => c.month === monthLabel(cur)).length;
   const ps = payStatus(d, s);
   const wa = waNumber(s.whatsapp, s.phone);
   const upcoming = batch ? occurrences([batch], d.classes, d.meta.today, addDays(d.meta.today, 20), d.meta.today).slice(0, 8) : [];
-  const byMonth = new Map<number, ReturnType<typeof attStats>>();
-  Array.from(new Set(att.map((a) => monthIndexOfIso(a.date)))).sort((a, b) => b - a).forEach((m) => byMonth.set(m, attStats(att.filter((a) => monthIndexOfIso(a.date) === m))));
+  const classMonths = Array.from(new Set(cls.map((c) => c.month))).sort((a, b) => monthIndex(b) - monthIndex(a));
 
   const archive = async () => {
     const restore = s.status !== 'Active';
@@ -54,7 +55,7 @@ export default function StudentProfile() {
     if (!(await confirm({ title: `Delete ${s.name} permanently?`, text: 'This removes the student row from the database. Only possible when the student has no payments, fees or attendance.', confirmLabel: 'Delete permanently', danger: true, requireText: s.id }))) return;
     try { await mutate('students.delete', { id: s.id }); toast('Student deleted'); nav('/students'); } catch (e) { toast((e as Error).message, 'error'); }
   };
-  const hasHistory = pays.length || fees.length || att.length;
+  const hasHistory = pays.length || fees.length || cls.length || d.attendance.some((a) => a.studentId === id);
 
   return (
     <>
@@ -81,11 +82,11 @@ export default function StudentProfile() {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Outstanding dues" value={rupees(due)} sub={dues.length ? `${dues.length} unpaid month(s)` : 'All paid up'} tone={due > 0 ? 'red' : 'green'} icon={<Wallet />} />
         <StatCard label="Total paid" value={rupees(totalPaid)} sub={`${pays.filter((p) => p.status !== 'Void').length} payment(s)`} icon={<FileText />} />
-        <StatCard label="Attendance" value={st.pct === null ? '—' : `${st.pct}%`} sub={`${st.present} present · ${st.absent} absent · ${st.leave} leave`} tone="blue" icon={<CalendarDays />} />
+        <StatCard label={`Classes in ${monthLabel(cur).split(' ')[0]}`} value={`${thisMonthClasses}/${target}`} sub={`${cls.length} class date(s) recorded`} tone="blue" icon={<CalendarDays />} onClick={() => setTab('classes')} />
         <StatCard label="Monthly fee" value={rupees(s.fee)} sub={`Since ${fmtDate(s.joinDate)}`} icon={<Wallet />} />
       </div>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'attendance', label: 'Attendance', count: att.length }, { value: 'payments', label: 'Payments & invoices', count: pays.length }, { value: 'dues', label: 'Dues', count: dues.length }, { value: 'schedule', label: 'Schedule' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'overview', label: 'Overview' }, { value: 'classes', label: 'Classes', count: cls.length }, { value: 'payments', label: 'Payments & invoices', count: pays.length }, { value: 'dues', label: 'Dues', count: dues.length }, { value: 'schedule', label: 'Schedule' }]} />
       <div className="mt-5">
         {tab === 'overview' && (
           <div className="grid gap-5 lg:grid-cols-2">
@@ -109,23 +110,20 @@ export default function StudentProfile() {
                 <Info k="Teacher" v={teacher?.name || '—'} />
                 <Info k="Monthly fee" v={rupees(s.fee)} />
                 <Info k="Fee billing" v={billingOf(d, s) === 'Postpaid' ? 'Postpaid – pays after the month' : 'Prepaid – pays at the start of the month'} />
-                <Info k="This month's attendance" v={thisMonth.pct === null ? 'No classes marked yet' : `${thisMonth.pct}% (${thisMonth.present}/${thisMonth.present + thisMonth.absent})`} />
+                <Info k="Classes per month" v={`${target}${s.classesPerMonth ? '' : ' (default)'} · this month ${thisMonthClasses}`} />
               </dl>
             </Card>
           </div>
         )}
 
-        {tab === 'attendance' && (
-          <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
-            <Card title="By month">
-              {!byMonth.size ? <p className="text-[13px] muted">No attendance recorded.</p> : <ul className="space-y-3">{Array.from(byMonth).map(([m, x]) => (
-                <li key={m}><div className="mb-1 flex justify-between text-[13px]"><span>{monthLabel(m)}</span><span className="num muted">{x.pct === null ? '—' : `${x.pct}%`} · {x.present}/{x.present + x.absent}{x.leave ? ` · ${x.leave} leave` : ''}</span></div><Progress value={x.pct ?? 0} tone={(x.pct ?? 0) >= 75 ? 'green' : (x.pct ?? 0) >= 50 ? 'amber' : 'red'} /></li>))}</ul>}
-            </Card>
-            <Card padded={false} title="History">
-              {!att.length ? <EmptyState title="No attendance yet" /> : <TableWrap><table className="table"><thead><tr><th>Date</th><th>Status</th><th>Marked by</th></tr></thead><tbody>{att.map((a) => (
-                <tr key={a.date}><td>{fmtDate(a.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</td><td><Badge tone={a.status === 'Present' ? 'green' : a.status === 'Absent' ? 'red' : 'blue'}>{a.status}</Badge></td><td className="muted">{a.markedBy || '—'}</td></tr>))}</tbody></table></TableWrap>}
-            </Card>
-          </div>
+        {tab === 'classes' && (
+          <Card title="Class dates" action={<Button size="sm" icon={<CalendarDays className="size-3.5" />} onClick={() => setAddingDates(true)} data-testid="profile-add-dates">Add dates</Button>}>
+            {!classMonths.length ? <p className="text-[13px] muted">No class dates yet. They are printed on each month's invoice.</p> : (
+              <ul className="space-y-4">{classMonths.map((m) => { const list = cls.filter((c) => c.month === m).sort((a, b) => a.date.localeCompare(b.date)); return (
+                <li key={m}><div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium">{m}</span><Badge tone={list.length >= target ? 'green' : 'amber'}>{list.length}/{target} classes</Badge></div>
+                  <div className="flex flex-wrap gap-1.5" data-testid="profile-class-dates">{list.map((c) => <span key={c.id} className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[12.5px]" title={c.note || undefined}>{fmtDate(c.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>)}</div></li>); })}</ul>)}
+            <p className="mt-4 text-[12px] muted">To remove a date, use the Classes page.</p>
+          </Card>
         )}
 
         {tab === 'payments' && (
@@ -155,6 +153,7 @@ export default function StudentProfile() {
       <StudentForm open={editing} onClose={() => setEditing(false)} student={s} />
       <PaymentForm open={paying} onClose={() => setPaying(false)} studentId={s.id} onRecorded={(p) => { setPaying(false); setInvoice(p); }} />
       <InvoiceDialog payment={invoice} onClose={() => setInvoice(null)} />
+      <AddDates student={addingDates ? s : null} onClose={() => setAddingDates(false)} />
       {remind && <ReminderDialog target={{ student: s, amount: due, months: dues.map((x) => x.month).join(', ') }} onClose={() => setRemind(false)} />}
     </>
   );

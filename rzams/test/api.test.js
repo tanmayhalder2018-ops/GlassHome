@@ -403,3 +403,28 @@ test('legacy screen: the same request id never records a payment twice', () => {
   const row = env.sheets['Fees'].rows.find((r) => r[0] === 'STU002');
   assert.equal(row[4], 200, 'paid once');
 });
+
+test('class dates: add per student or many students at once, no duplicates, no future, remove', () => {
+  const { ok, call, env } = setup();
+  assert.match(call('classes.addDates', { studentId: 'STU001', dates: ['2099-01-01'] }).error, /future/);
+  assert.match(call('classes.addDates', { studentId: 'STU999', dates: ['2026-11-02'] }).error, /not found/);
+  const r = ok('classes.addDates', { studentId: 'STU001', dates: ['2026-11-02', '2026-11-05', '2026-11-05', '2026-10-30'] });
+  assert.equal(r.added, 3);
+  assert.equal(r.skipped, 1);
+  assert.deepEqual(r.delta.classlog.map((c) => `${c.date}|${c.month}`), ['2026-11-02|November 2026', '2026-11-05|November 2026', '2026-10-30|October 2026']);
+  const bulk = ok('classes.addDates', { studentIds: ['STU001', 'STU005'], date: '2026-11-09', note: 'Group class' });
+  assert.equal(bulk.added, 2);
+  assert.equal(ok('classes.addDates', { studentIds: ['STU001'], date: '2026-11-09' }).skipped, 1);
+  const b = ok('app.bootstrap', {});
+  assert.equal(b.classlog.filter((c) => c.studentId === 'STU001' && c.month === 'November 2026').length, 3);
+  assert.equal(env.sheets['Class Log'].rows.length, 1 + 5);
+  const id = b.classlog.find((c) => c.date === '2026-10-30').id;
+  assert.deepEqual(ok('classes.removeDate', { id }).removed.classlog, [id]);
+  assert.match(call('classes.removeDate', { id }).error, /not found/);
+  // classes per month: setting and per-student override, validated
+  assert.match(call('settings.save', { settings: { classesPerMonth: '0' } }).error, /1 to 31/);
+  ok('settings.save', { settings: { classesPerMonth: '8' } });
+  const s = b.students.find((x) => x.id === 'STU001');
+  assert.equal(ok('students.save', { ...s, classesPerMonth: 4 }).student.classesPerMonth, 4);
+  assert.match(call('students.save', { ...s, classesPerMonth: 2.5 }).error, /whole number/);
+});

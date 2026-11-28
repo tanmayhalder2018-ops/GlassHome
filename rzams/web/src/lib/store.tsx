@@ -4,7 +4,7 @@ import type { ApiResult, AppData, CollectionName, User } from './types';
 
 const KEYS: Record<CollectionName, (x: any) => string> = {
   students: (x) => x.id, courses: (x) => x.id, batches: (x) => x.id, teachers: (x) => x.id, classes: (x) => x.id,
-  attendance: (x) => `${x.date}|${x.studentId}`, fees: (x) => `${x.studentId}|${x.month}`, payments: (x) => x.id,
+  attendance: (x) => `${x.date}|${x.studentId}`, classlog: (x) => x.id, fees: (x) => `${x.studentId}|${x.month}`, payments: (x) => x.id,
   pending: (x) => `${x.studentId}|${x.month}`, reminders: (x) => x.id, expenses: (x) => x.id,
   studio: (x) => String(x.row), tasks: (x) => String(x.row), users: (x) => x.username,
 };

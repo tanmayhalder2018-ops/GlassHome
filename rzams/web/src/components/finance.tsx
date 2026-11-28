@@ -168,7 +168,9 @@ export function InvoiceDialog({ payment, onClose }: { payment: Payment | null; o
   const message = fillTemplate(data.settings.invoiceTemplate, { name: p.studentName, academy: data.settings.academyName, id: p.studentId, course: p.course || (student ? courseName(data, student) : ''), amount: Number(p.amount).toLocaleString('en-IN'), due: Number(p.remaining || 0).toLocaleString('en-IN'), invoice: p.invoiceNo || p.id });
 
   const pdf = async () => {
-    if (!blobRef.current) blobRef.current = await buildInvoicePdf({ payment: p, student, batchName: batch?.name, settings: data.settings });
+    const months = (p.allocation && p.allocation.length ? p.allocation.map((a) => a.month) : String(p.months || '').split(',').map((x) => x.trim())).filter(Boolean);
+    const classDates = months.map((m) => ({ month: m, dates: data.classlog.filter((c) => c.studentId === p.studentId && c.month === m).map((c) => c.date).sort() }));
+    if (!blobRef.current) blobRef.current = await buildInvoicePdf({ payment: p, student, batchName: batch?.name, settings: data.settings, classDates });
     return blobRef.current;
   };
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(''); } };

@@ -18,6 +18,11 @@ export function lastBilledMonth(d: AppData, s: Student) { return billingOf(d, s)
 /** date a given month's fee is due for this student */
 export function feeDueDate(d: AppData, s: Student | undefined, monthIdx: number) { return dueDateOf(monthIdx + (s && billingOf(d, s) === 'Postpaid' ? 1 : 0), Number(d.settings.feeDueDay) || 10); }
 
+/** classes expected per month for this student */
+export function classTarget(d: AppData, s: Student) { return Number(s.classesPerMonth) || Number(d.settings.classesPerMonth) || 4; }
+/** class dates of a student in a month ("November 2026"), sorted */
+export function classDates(d: AppData, studentId: string, month: string) { return d.classlog.filter((c) => c.studentId === studentId && c.month === month).sort((a, b) => a.date.localeCompare(b.date)); }
+
 export type PayStatus = 'Paid' | 'Partial' | 'Due' | 'Inactive';
 export function payStatus(d: AppData, s: Student): PayStatus {
   if (s.status !== 'Active') return 'Inactive';

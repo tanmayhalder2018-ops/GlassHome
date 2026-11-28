@@ -5,7 +5,7 @@ export interface UserRow extends User { status: 'Active' | 'Disabled'; lastLogin
 export interface Student {
   id: string; name: string; phone: string; parentName: string; instrument: string; batch: string; fee: number;
   joinDate: string; status: 'Active' | 'Inactive'; whatsapp: string; email: string; address: string; photo: string;
-  courseId: string; batchId: string; notes: string; updatedAt: string; billing: '' | 'Postpaid' | 'Prepaid';
+  courseId: string; batchId: string; notes: string; updatedAt: string; billing: '' | 'Postpaid' | 'Prepaid'; classesPerMonth: number | '';
 }
 export interface FeeRow { studentId: string; studentName: string; month: string; amount: number; paid: number; due: number; paymentDate: string }
 export interface Allocation { month: string; amount: number; fee: number; dueAfter: number }
@@ -17,6 +17,7 @@ export interface Payment {
 }
 export type AttendanceStatus = 'Present' | 'Absent' | 'Leave';
 export interface AttendanceRow { date: string; studentId: string; studentName: string; status: AttendanceStatus; batchId: string; markedAt: string; markedBy: string }
+export interface ClassLog { id: string; studentId: string; studentName: string; date: string; month: string; note: string; createdBy: string; createdAt: string }
 export interface Course { id: string; name: string; fee: number; description: string; status: 'Active' | 'Inactive'; createdAt: string }
 export interface Batch { id: string; name: string; courseId: string; teacherId: string; days: string; startTime: string; endTime: string; location: string; capacity: number | ''; status: 'Active' | 'Inactive'; createdAt: string }
 export interface Teacher { id: string; name: string; phone: string; whatsapp: string; email: string; courseIds: string; status: 'Active' | 'Inactive'; joinDate: string; notes: string }
@@ -31,14 +32,14 @@ export interface Meta { today: string; currentMonth: string; currentMonthIndex: 
 export interface Settings {
   academyName: string; studioName: string; tagline: string; address: string; phone: string; whatsapp: string; email: string; website: string;
   invoicePrefix: string; invoiceFooter: string; signatory: string; paymentMethods: string; expenseCategories: string;
-  feeStartMonth: string; defaultBilling: 'Postpaid' | 'Prepaid'; feeDueDay: string; reminderDaysBefore: string; calendarSync: string; logo: string;
+  feeStartMonth: string; defaultBilling: 'Postpaid' | 'Prepaid'; classesPerMonth: string; feeDueDay: string; reminderDaysBefore: string; calendarSync: string; logo: string;
   reminderTemplate: string; invoiceTemplate: string;
 }
 
 export interface AppData {
   user: User; meta: Meta; settings: Settings;
   students: Student[]; courses: Course[]; batches: Batch[]; teachers: Teacher[]; classes: ClassEntry[];
-  attendance: AttendanceRow[]; fees: FeeRow[]; payments: Payment[]; pending: Pending[]; reminders: Reminder[];
+  attendance: AttendanceRow[]; classlog: ClassLog[]; fees: FeeRow[]; payments: Payment[]; pending: Pending[]; reminders: Reminder[];
   expenses: Expense[]; studio: StudioClient[]; tasks: Task[]; users: UserRow[];
 }
 
