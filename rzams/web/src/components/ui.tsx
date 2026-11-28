@@ -5,11 +5,11 @@ import { cx, initials } from '../lib/format';
 // ---------------- Button ----------------
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brand';
 export function Button({ variant = 'secondary', size = 'md', loading, icon, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; loading?: boolean; icon?: ReactNode }) {
-  const base = 'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]';
-  const sizes = { sm: 'h-8 px-3 text-[13px]', md: 'h-[38px] px-3.5 text-sm' };
+  const base = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none select-none whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]';
+  const sizes = { sm: 'h-8 px-3.5 text-[13px]', md: 'h-[42px] px-5 text-sm' };
   const variants: Record<Variant, string> = {
-    primary: 'bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white',
-    brand: 'bg-brand-500 text-zinc-900 hover:bg-brand-400',
+    primary: 'bg-[var(--ink)] text-white hover:bg-zinc-800 dark:bg-brand-500 dark:text-zinc-900 dark:hover:bg-brand-400',
+    brand: 'bg-brand-500 text-zinc-900 hover:bg-brand-400 shadow-sm',
     secondary: 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]',
     ghost: 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]',
     danger: 'bg-red-600 text-white hover:bg-red-700',
@@ -22,7 +22,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, chil
   );
 }
 export function IconButton({ label, children, className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button aria-label={label} title={label} className={cx('inline-flex size-9 items-center justify-center rounded-[10px] text-[var(--text-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:opacity-40', className)} {...rest}>{children}</button>;
+  return <button aria-label={label} title={label} className={cx('inline-flex size-9 items-center justify-center rounded-full text-[var(--text-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:opacity-40', className)} {...rest}>{children}</button>;
 }
 
 // ---------------- Form fields ----------------
@@ -50,20 +50,21 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
 }
 export function Segmented<T extends string>({ value, options, onChange, size = 'md' }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
-    <div className="inline-flex rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
+    <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
       {options.map((o) => (
-        <button key={o.value} type="button" onClick={() => onChange(o.value)} className={cx('rounded-[8px] px-3 font-medium transition-colors', size === 'sm' ? 'h-7 text-[12.5px]' : 'h-8 text-[13px]', value === o.value ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm' : 'text-[var(--text-2)] hover:text-[var(--text)]')}>{o.label}</button>
+        <button key={o.value} type="button" onClick={() => onChange(o.value)} className={cx('rounded-full px-3.5 font-semibold transition-colors', size === 'sm' ? 'h-7 text-[12.5px]' : 'h-8 text-[13px]', value === o.value ? 'bg-[var(--ink)] text-white dark:bg-brand-500 dark:text-zinc-900' : 'text-[var(--text-2)] hover:text-[var(--text)]')}>{o.label}</button>
       ))}
     </div>
   );
 }
 export function Tabs<T extends string>({ value, tabs, onChange }: { value: T; tabs: { value: T; label: string; count?: number }[]; onChange: (v: T) => void }) {
   return (
-    <div className="no-print -mb-px flex gap-1 overflow-x-auto border-b border-[var(--border)]" role="tablist">
+    <div className="no-print -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
       {tabs.map((t) => (
-        <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)} className={cx('relative h-10 shrink-0 px-3 text-[13.5px] font-medium transition-colors', value === t.value ? 'text-[var(--text)]' : 'text-[var(--text-2)] hover:text-[var(--text)]')}>
-          {t.label}{t.count !== undefined && <span className="ml-1.5 rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px] faint">{t.count}</span>}
-          {value === t.value && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--text)]" />}
+        <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
+          className={cx('h-9 shrink-0 rounded-full border px-4 text-[13.5px] font-semibold transition-colors',
+            value === t.value ? 'border-[var(--ink)] bg-[var(--ink)] text-white dark:border-brand-500 dark:bg-brand-500 dark:text-zinc-900' : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-2)] hover:text-[var(--text)]')}>
+          {t.label}{t.count !== undefined && <span className={cx('ml-1.5 rounded-full px-1.5 py-0.5 text-[11px]', value === t.value ? 'bg-white/20' : 'bg-[var(--surface-2)] faint')}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -86,7 +87,7 @@ export function Badge({ tone = 'neutral', children, dot }: { tone?: Tone; childr
 export function Card({ children, className, title, action, padded = true }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode; padded?: boolean }) {
   return (
     <section className={cx('card', className)}>
-      {(title || action) && <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-1"><h2 className="text-[14px] font-semibold">{title}</h2>{action}</header>}
+      {(title || action) && <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1"><h2 className="text-[15px] font-bold">{title}</h2>{action}</header>}
       <div className={padded ? 'p-5 pt-3' : ''}>{children}</div>
     </section>
   );
@@ -95,11 +96,11 @@ export function StatCard({ label, value, sub, icon, tone = 'neutral', onClick }:
   const ic: Record<Tone, string> = { neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300', green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400', red: 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400', blue: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400', violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400' };
   const Comp = onClick ? 'button' : 'div';
   return (
-    <Comp onClick={onClick} className={cx('card flex w-full items-start gap-3 bg-[var(--surface)] p-4 text-left text-[var(--text)]', onClick && 'transition-colors hover:border-[var(--border-strong)]')}>
-      {icon && <span className={cx('flex size-9 shrink-0 items-center justify-center rounded-[10px] [&>svg]:size-[18px]', ic[tone])}>{icon}</span>}
+    <Comp onClick={onClick} className={cx('card flex w-full items-start gap-3.5 bg-[var(--surface)] p-4 text-left text-[var(--text)] sm:p-5', onClick && 'transition-colors hover:border-[var(--border-strong)]')}>
+      {icon && <span className={cx('flex size-11 shrink-0 items-center justify-center rounded-2xl [&>svg]:size-5', ic[tone])}>{icon}</span>}
       <span className="min-w-0">
         <span className="block text-[12.5px] muted">{label}</span>
-        <span className="num mt-0.5 block truncate text-[21px] font-semibold tracking-tight">{value}</span>
+        <span className="num mt-0.5 block truncate text-[22px] font-bold tracking-tight">{value}</span>
         {sub && <span className="mt-0.5 block truncate text-[12px] faint">{sub}</span>}
       </span>
     </Comp>
@@ -113,7 +114,7 @@ export function Avatar({ name, src, size = 36 }: { name: string; src?: string; s
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0"><h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>{description && <p className="mt-0.5 text-[13.5px] muted">{description}</p>}</div>
+      <div className="min-w-0"><h1 className="text-[24px] font-bold tracking-tight sm:text-[26px]">{title}</h1>{description && <p className="mt-0.5 text-[13.5px] muted">{description}</p>}</div>
       {actions && <div className="no-print flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
@@ -141,19 +142,23 @@ export function Progress({ value, tone = 'neutral' }: { value: number; tone?: 'n
 // ---------------- Modal ----------------
 export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' }) {
   const ref = useRef<HTMLDivElement>(null);
+  // keep the latest onClose without re-running the effect: callers pass a new function on every
+  // render, and re-running would move the cursor back to the first field after each keystroke
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    setTimeout(() => ref.current?.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea')?.focus(), 30);
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [open, onClose]);
+    const t = setTimeout(() => { const box = ref.current; if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>('input:not([type=hidden]),select,textarea')?.focus(); }, 30);
+    return () => { clearTimeout(t); document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open]);
   if (!open) return null;
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[size];
   return (
     <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" className={cx('anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl sm:rounded-2xl', w)}>
+      <div ref={ref} role="dialog" aria-modal="true" className={cx('anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl sm:rounded-[24px]', w)}>
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
           <div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{description && <p className="mt-0.5 text-[13px] muted">{description}</p>}</div>
           <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4" /></IconButton>
@@ -186,7 +191,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   return (
     <UiCtx.Provider value={{ toast, confirm }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end sm:px-6" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6 lg:bottom-6" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="anim-rise pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[13.5px] shadow-lg">
             <span className="mt-0.5">{icons[t.tone]}</span><span className="toast-text">{t.text}</span>

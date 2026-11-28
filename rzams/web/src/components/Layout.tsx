@@ -1,30 +1,31 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ChevronsLeft, ChevronsRight, FileText, GraduationCap, LayoutDashboard, LogOut, Menu, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { cx } from '../lib/format';
 import { Avatar, IconButton } from './ui';
 
-interface NavItem { to: string; label: string; icon: ReactNode; admin?: boolean }
-const NAV: { group: string; items: NavItem[] }[] = [
-  { group: '', items: [{ to: '/', label: 'Dashboard', icon: <LayoutDashboard /> }] },
-  { group: 'Academy', items: [
-    { to: '/students', label: 'Students', icon: <Users /> },
-    { to: '/courses', label: 'Courses & Batches', icon: <BookOpen /> },
-    { to: '/classes', label: 'Classes', icon: <CalendarCheck /> },
-    { to: '/schedule', label: 'Class Schedule', icon: <CalendarDays /> },
-    { to: '/teachers', label: 'Teachers', icon: <GraduationCap /> },
-  ] },
-  { group: 'Finance', items: [
-    { to: '/payments', label: 'Payments', icon: <Wallet /> },
-    { to: '/invoices', label: 'Invoices', icon: <FileText /> },
-    { to: '/reminders', label: 'Reminders', icon: <Bell /> },
-    { to: '/expenses', label: 'Expenses', icon: <Receipt />, admin: true },
-    { to: '/reports', label: 'Reports', icon: <BarChart3 /> },
-  ] },
-  { group: 'Studio', items: [{ to: '/studio', label: 'T Music Lab', icon: <Mic2 /> }] },
-  { group: '', items: [{ to: '/settings', label: 'Settings', icon: <Settings /> }] },
-];
+// Jio-style navigation in the Rhythm Zone colours: black bar + yellow active pill on
+// desktop, bottom tab bar + "More" sheet with colourful tiles on phones.
+interface NavItem { to: string; label: string; short?: string; icon: ReactNode; tile: string; admin?: boolean }
+const ITEMS: Record<string, NavItem> = {
+  dashboard: { to: '/', label: 'Dashboard', short: 'Home', icon: <Home />, tile: 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400' },
+  students: { to: '/students', label: 'Students', icon: <Users />, tile: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400' },
+  classes: { to: '/classes', label: 'Classes', icon: <CalendarCheck />, tile: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' },
+  payments: { to: '/payments', label: 'Payments', icon: <Wallet />, tile: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-400' },
+  invoices: { to: '/invoices', label: 'Invoices', icon: <FileText />, tile: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400' },
+  schedule: { to: '/schedule', label: 'Class Schedule', short: 'Schedule', icon: <CalendarDays />, tile: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400' },
+  reports: { to: '/reports', label: 'Reports', icon: <BarChart3 />, tile: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400' },
+  courses: { to: '/courses', label: 'Courses & Batches', short: 'Courses', icon: <BookOpen />, tile: 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400' },
+  teachers: { to: '/teachers', label: 'Teachers', icon: <GraduationCap />, tile: 'bg-lime-100 text-lime-700 dark:bg-lime-950/60 dark:text-lime-400' },
+  reminders: { to: '/reminders', label: 'Reminders', icon: <Bell />, tile: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-400' },
+  expenses: { to: '/expenses', label: 'Expenses', icon: <Receipt />, tile: 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400', admin: true },
+  studio: { to: '/studio', label: 'T Music Lab', short: 'Studio', icon: <Mic2 />, tile: 'bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/60 dark:text-fuchsia-400' },
+  settings: { to: '/settings', label: 'Settings', icon: <Settings />, tile: 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' },
+};
+const DESKTOP_MAIN = ['dashboard', 'students', 'classes', 'payments', 'invoices', 'schedule', 'reports'];
+const PHONE_TABS = ['dashboard', 'students', 'classes', 'payments'];
+const ALL = Object.keys(ITEMS);
 
 export function useTheme() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
@@ -36,85 +37,121 @@ export function useTheme() {
   return { dark, toggle };
 }
 
-export default function Layout() {
-  const { user, logout, isAdmin, data } = useApp();
-  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('rzams_sidebar') === 'collapsed'; } catch { return false; } });
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { dark, toggle } = useTheme();
-  const loc = useLocation();
-  useEffect(() => { setMobileOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
-  // while the phone menu is open, lock the page behind it so only the menu scrolls
+/** lock the page behind an open phone sheet so only the sheet scrolls */
+function useScrollLock(on: boolean) {
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!on) return;
     const html = document.documentElement, body = document.body, y = window.scrollY, path = window.location.pathname;
     const prev = { h: html.style.overflow, b: body.style.overflow, pos: body.style.position, top: body.style.top, w: body.style.width };
     html.style.overflow = 'hidden'; body.style.overflow = 'hidden';
     body.style.position = 'fixed'; body.style.top = `-${y}px`; body.style.width = '100%'; // iOS Safari ignores overflow:hidden alone
     return () => { html.style.overflow = prev.h; body.style.overflow = prev.b; body.style.position = prev.pos; body.style.top = prev.top; body.style.width = prev.w; window.scrollTo(0, window.location.pathname === path ? y : 0); };
-  }, [mobileOpen]);
-  useEffect(() => { try { localStorage.setItem('rzams_sidebar', collapsed ? 'collapsed' : 'open'); } catch { /* ignore */ } }, [collapsed]);
-  const logo = data?.settings.logo || '/brand/rza-logo.png';
+  }, [on]);
+}
 
-  const sidebar = (mobile: boolean) => (
-    <nav className="flex h-full flex-col">
-      <div className={cx('flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border)] px-4', collapsed && !mobile && 'justify-center px-0')}>
-        <img src={logo} alt="" className="size-8 rounded-lg object-cover" />
-        {(!collapsed || mobile) && <div className="min-w-0 leading-tight"><p className="truncate text-[13.5px] font-semibold">{data?.settings.academyName || 'Rhythm Zone Academy'}</p><p className="text-[11.5px] faint">RZAMS Pro</p></div>}
-        {mobile && <IconButton label="Close menu" className="ml-auto" onClick={() => setMobileOpen(false)}><X className="size-4" /></IconButton>}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-        {NAV.map((g, gi) => {
-          const items = g.items.filter((i) => !i.admin || isAdmin);
-          if (!items.length) return null;
-          return (
-            <div key={gi} className="mb-3">
-              {g.group && (!collapsed || mobile) && <p className="mb-1 px-2.5 text-[11px] font-medium uppercase tracking-wide faint">{g.group}</p>}
-              {items.map((i) => (
-                <NavLink key={i.to} to={i.to} end={i.to === '/'} title={collapsed && !mobile ? i.label : undefined} onClick={() => mobile && setMobileOpen(false)}
-                  className={({ isActive }) => cx('group relative mb-0.5 flex h-9 items-center gap-3 rounded-[10px] px-2.5 text-[13.5px] font-medium transition-colors [&>svg]:size-[18px] [&>svg]:shrink-0',
-                    collapsed && !mobile && 'justify-center px-0',
-                    isActive ? 'bg-[var(--surface-2)] text-[var(--text)]' : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]')}>
-                  {({ isActive }) => <>{isActive && <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-brand-500" />}{i.icon}{(!collapsed || mobile) && <span className="truncate">{i.label}</span>}</>}
-                </NavLink>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-      {!mobile && (
-        <div className="border-t border-[var(--border)] p-3">
-          <button onClick={() => setCollapsed(!collapsed)} className={cx('flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[13px] text-[var(--text-2)] hover:bg-[var(--surface-2)]', collapsed && 'justify-center px-0')} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
-            {collapsed ? <ChevronsRight className="size-[18px]" /> : <><ChevronsLeft className="size-[18px]" />Collapse</>}
-          </button>
-        </div>
-      )}
-    </nav>
-  );
+export default function Layout() {
+  const { user, logout, isAdmin, data } = useApp();
+  const [sheet, setSheet] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { dark, toggle } = useTheme();
+  const loc = useLocation();
+  useEffect(() => { setSheet(false); setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [menu]);
+  useScrollLock(sheet);
+  const logo = data?.settings.logo || '/brand/rza-logo.png';
+  const allowed = (k: string) => !ITEMS[k].admin || isAdmin;
+  const moreDesktop = ALL.filter((k) => !DESKTOP_MAIN.includes(k) && allowed(k));
+  const moreActive = moreDesktop.some((k) => ITEMS[k].to !== '/' && loc.pathname.startsWith(ITEMS[k].to));
 
   return (
     <div className="min-h-full">
-      <aside className={cx('no-print fixed inset-y-0 left-0 z-30 hidden border-r border-[var(--border)] bg-[var(--surface)] transition-[width] duration-200 lg:block', collapsed ? 'w-[68px]' : 'w-[248px]')}>{sidebar(false)}</aside>
-      {mobileOpen && (
+      {/* ---------- top bar ---------- */}
+      <header className="no-print sticky top-0 z-30 bg-[var(--ink)] text-white">
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
+            <img src={logo} alt="" className="size-9 rounded-xl object-cover ring-1 ring-white/10" />
+            <span className="leading-tight"><span className="block text-[14px] font-bold">{data?.settings.academyName || 'Rhythm Zone Academy'}</span><span className="block text-[11px] font-medium text-brand-400">RZAMS Pro</span></span>
+          </NavLink>
+          <nav className="ml-6 hidden items-center gap-1 lg:flex" data-navbar>
+            {DESKTOP_MAIN.filter(allowed).map((k) => (
+              <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label}
+                className={({ isActive }) => cx('h-9 rounded-full px-3.5 text-[13.5px] font-semibold leading-9 transition-colors xl:px-4', isActive ? 'bg-brand-500 text-zinc-900' : 'text-white/75 hover:bg-white/10 hover:text-white')}>
+                {ITEMS[k].short && k !== 'dashboard' ? ITEMS[k].short : ITEMS[k].label}
+              </NavLink>
+            ))}
+            <div className="relative" ref={menuRef}>
+              <button onClick={() => setMenu(!menu)} data-testid="more-btn" aria-expanded={menu} className={cx('flex h-9 items-center gap-1 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors', moreActive ? 'bg-brand-500 text-zinc-900' : 'text-white/75 hover:bg-white/10 hover:text-white')}>More<ChevronDown className="size-4" /></button>
+              {menu && (
+                <div className="anim-rise absolute left-0 top-11 z-40 grid w-[340px] grid-cols-2 gap-1 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] shadow-2xl" data-more>
+                  {moreDesktop.map((k) => (
+                    <NavLink key={k} to={ITEMS[k].to} data-nav={ITEMS[k].label} className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl p-2.5 text-[13.5px] font-semibold hover:bg-[var(--surface-2)]', isActive && 'bg-[var(--surface-2)]')}>
+                      <span className={cx('flex size-9 items-center justify-center rounded-xl [&>svg]:size-[18px]', ITEMS[k].tile)}>{ITEMS[k].icon}</span>{ITEMS[k].label}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
+          <div className="ml-auto flex items-center gap-1">
+            <IconButton label={dark ? 'Light theme' : 'Dark theme'} onClick={toggle} className="text-white/80 hover:bg-white/10 hover:text-white">{dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</IconButton>
+            <div className="ml-1 hidden items-center gap-2.5 sm:flex">
+              <Avatar name={user?.name || ''} size={32} />
+              <div className="hidden leading-tight md:block"><p className="text-[13px] font-semibold">{user?.name}</p><p className="text-[11.5px] text-white/60">{user?.role}</p></div>
+            </div>
+            <IconButton label="Log out" onClick={logout} className="text-white/80 hover:bg-white/10 hover:text-white"><LogOut className="size-[18px]" /></IconButton>
+          </div>
+        </div>
+      </header>
+
+      <main className="print-area mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10"><Outlet /></main>
+
+      {/* ---------- phone: bottom tab bar ---------- */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] lg:hidden" data-navbar data-testid="tabbar">
+        <div className="mx-auto grid h-16 max-w-md grid-cols-5">
+          {PHONE_TABS.map((k) => (
+            <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} aria-label={ITEMS[k].label}
+              className={({ isActive }) => cx('flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', isActive ? 'text-[var(--text)]' : 'text-[var(--text-3)]')}>
+              {({ isActive }) => <><span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition-colors [&>svg]:size-5', isActive && 'bg-brand-500 text-zinc-900')}>{ITEMS[k].icon}</span>{ITEMS[k].short || ITEMS[k].label}</>}
+            </NavLink>
+          ))}
+          <button onClick={() => setSheet(true)} data-testid="more-btn" aria-label="More" className={cx('flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', sheet ? 'text-[var(--text)]' : 'text-[var(--text-3)]')}>
+            <span className={cx('flex h-7 w-12 items-center justify-center rounded-full [&>svg]:size-5', sheet && 'bg-brand-500 text-zinc-900')}><LayoutGrid /></span>More
+          </button>
+        </div>
+      </nav>
+
+      {/* ---------- phone: "More" sheet with colourful tiles ---------- */}
+      {sheet && (
         <div className="no-print fixed inset-0 z-40 overscroll-contain lg:hidden">
-          <div className="anim-fade absolute inset-0 touch-none bg-black/40" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex h-[100dvh] w-[272px] max-w-[85vw] flex-col overscroll-contain border-r border-[var(--border)] bg-[var(--surface)] shadow-xl">{sidebar(true)}</aside>
+          <div className="anim-fade absolute inset-0 touch-none bg-black/50" onClick={() => setSheet(false)} />
+          <div className="anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[28px] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] shadow-2xl" data-more data-testid="more-sheet">
+            <div className="flex items-center justify-between px-5 pb-2 pt-4">
+              <div className="flex items-center gap-3"><Avatar name={user?.name || ''} size={36} /><div className="leading-tight"><p className="text-[14px] font-bold">{user?.name}</p><p className="text-[12px] muted">{user?.role}</p></div></div>
+              <IconButton label="Close menu" onClick={() => setSheet(false)}><X className="size-5" /></IconButton>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+              <div className="grid grid-cols-4 gap-x-2 gap-y-4 pt-2">
+                {ALL.filter(allowed).map((k) => (
+                  <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} onClick={() => setSheet(false)} className="flex flex-col items-center gap-1.5 text-center">
+                    <span className={cx('flex size-14 items-center justify-center rounded-2xl [&>svg]:size-6', ITEMS[k].tile)}>{ITEMS[k].icon}</span>
+                    <span className="text-[11.5px] font-semibold leading-tight">{ITEMS[k].short || ITEMS[k].label}</span>
+                  </NavLink>
+                ))}
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button onClick={toggle} className="flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-[13.5px] font-semibold">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}{dark ? 'Light theme' : 'Dark theme'}</button>
+                <button onClick={logout} className="flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-[13.5px] font-semibold text-red-600"><LogOut className="size-4" />Log out</button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
-      <div className={cx('transition-[padding] duration-200', collapsed ? 'lg:pl-[68px]' : 'lg:pl-[248px]')}>
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--bg)_85%,transparent)] px-4 backdrop-blur sm:px-6">
-          <IconButton label="Open menu" className="lg:hidden" onClick={() => setMobileOpen(true)}><Menu className="size-5" /></IconButton>
-          <img src={logo} alt="" className="size-7 rounded-md object-cover lg:hidden" />
-          <div className="ml-auto flex items-center gap-1">
-            <IconButton label={dark ? 'Light theme' : 'Dark theme'} onClick={toggle}>{dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</IconButton>
-            <div className="ml-1 flex items-center gap-2.5 rounded-[10px] py-1 pl-1 pr-1 sm:pr-2">
-              <Avatar name={user?.name || ''} size={30} />
-              <div className="hidden leading-tight sm:block"><p className="text-[13px] font-medium">{user?.name}</p><p className="text-[11.5px] faint">{user?.role}</p></div>
-            </div>
-            <IconButton label="Log out" onClick={logout}><LogOut className="size-[18px]" /></IconButton>
-          </div>
-        </header>
-        <main className="print-area mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8"><Outlet /></main>
-      </div>
     </div>
   );
 }

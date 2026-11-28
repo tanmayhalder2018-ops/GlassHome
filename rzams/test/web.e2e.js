@@ -45,9 +45,11 @@ async function run(label, ctxOpts) {
   const toast = async (re) => { try { await page.waitForFunction((src) => [...document.querySelectorAll('.toast-text')].some((e) => new RegExp(src).test(e.textContent)), re.source, { timeout: 8000 }); } catch (e) { const t = await page.locator('.toast-text').allTextContents(); const errs = await page.locator('[role=dialog] [role=alert]').allTextContents(); throw new Error(`Expected toast ${re} but saw toasts=${JSON.stringify(t)} dialogErrors=${JSON.stringify(errs)}`); } };
   const noSideScroll = async (where) => { const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); assert.ok(o <= 1, `${label}: page scrolls sideways on ${where} (${o}px)`); };
   const mobile = (ctxOpts.viewport?.width || 1280) < 1024;
+  // Jio-style navigation: top bar / bottom tabs first, otherwise the "More" menu or sheet
   const go = async (name) => {
-    if (mobile) { await page.getByRole('button', { name: 'Open menu' }).click(); }
-    await page.locator('nav a', { hasText: new RegExp(`^${name}$`) }).last().click();
+    const direct = page.locator(`[data-navbar] [data-nav="${name}"]:visible`);
+    if (await direct.count()) await direct.first().click();
+    else { await page.locator('[data-testid=more-btn]:visible').click(); await page.locator(`[data-more] [data-nav="${name}"]`).click(); }
     await page.waitForLoadState('networkidle');
   };
   const modal = () => page.locator('[role=dialog]').last();
@@ -249,6 +251,7 @@ async function run(label, ctxOpts) {
   assert.match(fs.readFileSync(await csv.path(), 'utf8'), /"Date","Invoice","Student"/);
   await page.getByRole('button', { name: 'Outstanding dues' }).click();
   assert.match(await page.getByTestId('report-table').textContent(), /Total4 students/);
+  await noSideScroll('outstanding report');
   await noSideScroll('reports');
   step('reports: payments report + CSV export, outstanding dues report');
 
@@ -278,7 +281,9 @@ async function run(label, ctxOpts) {
   await page.getByRole('button', { name: 'Add user' }).click();
   await modal().getByLabel('Username').fill('desk');
   await modal().getByLabel('Full name').fill('Front Desk');
-  await modal().getByLabel('Password').fill('deskpass1');
+  await modal().getByLabel('Password').pressSequentially('deskpass1', { delay: 40 }); // typed key by key, like a person
+  assert.equal(await modal().getByLabel('Password').inputValue(), 'deskpass1', 'cursor stays in the field while typing');
+  assert.equal(await modal().getByLabel('Full name').inputValue(), 'Front Desk');
   await modal().getByRole('button', { name: 'Save' }).click();
   await toast(/User saved/);
   await page.getByRole('button', { name: 'Log out' }).click();
@@ -288,9 +293,9 @@ async function run(label, ctxOpts) {
   await page.getByRole('button', { name: 'Log out' }).waitFor();
   await go('Dashboard');
   await page.getByTestId('kpis').waitFor();
-  if (mobile) await page.getByRole('button', { name: 'Open menu' }).click();
-  assert.equal(await page.locator('nav a', { hasText: /^Expenses$/ }).count(), 0, 'staff cannot see Expenses');
-  if (mobile) await page.getByRole('button', { name: 'Close menu' }).click();
+  await page.locator('[data-testid=more-btn]:visible').click();
+  assert.equal(await page.locator('[data-nav="Expenses"]').count(), 0, 'staff cannot see Expenses');
+  if (mobile) await page.getByRole('button', { name: 'Close menu' }).click(); else await page.locator('[data-testid=more-btn]:visible').click();
   step('settings saved; staff user created; staff login has no Expenses or admin settings');
 
   // ---- phone menu: page behind it must not scroll
@@ -299,9 +304,9 @@ async function run(label, ctxOpts) {
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForTimeout(100);
     const y0 = await page.evaluate(() => window.scrollY);
-    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.locator('[data-testid=more-btn]:visible').click();
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'page locked while menu open');
-    const box = await page.locator('aside nav').last().boundingBox();
+    const box = await page.getByTestId('more-sheet').boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(200);
@@ -309,7 +314,7 @@ async function run(label, ctxOpts) {
     await page.getByRole('button', { name: 'Close menu' }).click();
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => window.scrollY), y0, 'scroll position restored after closing');
-    step('phone menu: scrolling the menu does not scroll the page; position restored on close');
+    step('phone "More" sheet: scrolling it does not scroll the page; position restored on close');
   }
 
   // ---- dark theme + mobile overflow checks

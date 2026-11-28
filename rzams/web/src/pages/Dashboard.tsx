@@ -5,7 +5,7 @@ import { useApp, useData } from '../lib/store';
 import type { Payment } from '../lib/types';
 import { classTarget, dueSummaries, expensesByMonth, lastMonths, occurrences, revenueByMonth, upcomingDues, validPayments } from '../lib/derive';
 import { addDays, compactRupees, fmtDate, fmtTime, monthIndexOfIso, monthLabel, rupees, shortMonth } from '../lib/format';
-import { Avatar, Badge, Button, Card, EmptyState, PageHeader, Progress, StatCard } from '../components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, Progress, StatCard } from '../components/ui';
 import { Bars, HBars, Lines } from '../components/charts';
 import { InvoiceDialog, PaymentForm } from '../components/finance';
 
@@ -55,8 +55,37 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   return (
     <>
-      <PageHeader title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${user?.name?.split(' ')[0] || ''}`} description={`${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${d.settings.academyName}`}
-        actions={<><Link to="/classes"><Button icon={<CalendarCheck className="size-4" />}>Add class dates</Button></Link><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay">Record payment</Button></>} />
+      <section className="relative mb-5 overflow-hidden rounded-[28px] bg-[var(--ink)] p-5 text-white sm:p-7" data-testid="hero">
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-brand-500/15" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 right-24 size-40 rounded-full bg-brand-500/10" />
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-[13px] font-medium text-white/60">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            <h1 className="mt-1 text-[26px] font-extrabold tracking-tight sm:text-[30px]">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user?.name?.split(' ')[0] || ''}</h1>
+            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+              <div><p className="text-[12px] text-white/60">Outstanding</p><p className="num text-[22px] font-bold text-brand-400">{rupees(m.outstanding)}</p></div>
+              <div><p className="text-[12px] text-white/60">Collected in {monthLabel(cur).split(' ')[0]}</p><p className="num text-[22px] font-bold">{rupees(m.revenueThisMonth)}</p></div>
+              <div><p className="text-[12px] text-white/60">Classes today</p><p className="num text-[22px] font-bold">{m.classesToday}</p></div>
+            </div>
+          </div>
+          <Button variant="brand" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay" className="self-start md:self-auto">Record payment</Button>
+        </div>
+      </section>
+
+      <div className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-6" data-testid="quick-actions">
+        {[
+          { label: 'Record payment', icon: <Wallet />, tile: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-400', onClick: () => setPaying(true) },
+          { label: 'Class dates', icon: <CalendarCheck />, tile: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400', to: '/classes' },
+          { label: 'Students', icon: <Users />, tile: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400', to: '/students' },
+          { label: 'Reminders', icon: <Clock />, tile: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-400', to: '/reminders' },
+          { label: 'Invoices', icon: <BadgeIndianRupee />, tile: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400', to: '/invoices' },
+          { label: 'Schedule', icon: <CalendarDays />, tile: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400', to: '/schedule' },
+        ].map((q) => {
+          const inner = <><span className={`flex size-12 items-center justify-center rounded-2xl [&>svg]:size-[22px] ${q.tile}`}>{q.icon}</span><span className="text-[12px] font-semibold leading-tight">{q.label}</span></>;
+          const cls = 'card flex flex-col items-center gap-2 px-1 py-3 text-center transition-colors hover:border-[var(--border-strong)]';
+          return q.to ? <Link key={q.label} to={q.to} className={cls}>{inner}</Link> : <button key={q.label} onClick={q.onClick} className={cls}>{inner}</button>;
+        })}
+      </div>
 
       {!d.meta.setupDone && isAdmin && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">

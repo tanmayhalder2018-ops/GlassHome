@@ -60,7 +60,7 @@ export default function Reports() {
       <PageHeader title="Reports" description="Every figure is calculated from the live database." actions={<><Button icon={<Download className="size-4" />} onClick={() => downloadCsv([report.cols.map((c) => c.label), ...report.rows, ...(report.total ? [report.total] : [])], `RZAMS_${name.replace(/\s+/g, '_')}.csv`)} data-testid="rep-csv">CSV / Excel</Button><Button icon={<Printer className="size-4" />} onClick={() => window.print()}>Print / Save as PDF</Button></>} />
       <div className="grid gap-5 lg:grid-cols-[220px_1fr]">
         <Card padded={false} className="no-print h-fit"><ul className="p-2">{REPORTS.filter((r) => !('admin' in r) || isAdmin).map((r) => <li key={r.id}><button onClick={() => setRid(r.id)} className={cx('w-full rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium', rid === r.id ? 'bg-[var(--surface-2)] text-[var(--text)]' : 'muted hover:bg-[var(--surface-2)]')}>{r.label}</button></li>)}</ul></Card>
-        <Card padded={false}>
+        <Card padded={false} className="min-w-0">
           <div className="flex flex-wrap items-end gap-3 border-b border-[var(--border)] p-4">
             <div className="mr-auto"><h2 className="text-[15px] font-semibold">{def.label} report</h2><p className="text-[12.5px] muted">{def.range ? `${fmtDate(from)} – ${fmtDate(to)}` : `As of ${fmtDate(d.meta.today)}`} · {d.settings.academyName}</p></div>
             {def.range && <div className="no-print flex flex-wrap items-end gap-2">
