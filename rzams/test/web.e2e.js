@@ -41,7 +41,7 @@ async function run(label, ctxOpts) {
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   const steps = [];
   const step = (s) => steps.push(s);
-  const shot = async (n) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `web-${label}-${n}.png`), fullPage: false }); };
+  const shot = async (n) => { if (SHOTS) { await page.waitForTimeout(800); /* let page-in animations finish */ await page.screenshot({ path: path.join(SHOTS, `web-${label}-${n}.png`), fullPage: false }); } };
   const toast = async (re) => { try { await page.waitForFunction((src) => [...document.querySelectorAll('.toast-text')].some((e) => new RegExp(src).test(e.textContent)), re.source, { timeout: 8000 }); } catch (e) { const t = await page.locator('.toast-text').allTextContents(); const errs = await page.locator('[role=dialog] [role=alert]').allTextContents(); throw new Error(`Expected toast ${re} but saw toasts=${JSON.stringify(t)} dialogErrors=${JSON.stringify(errs)}`); } };
   const noSideScroll = async (where) => { const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); assert.ok(o <= 1, `${label}: page scrolls sideways on ${where} (${o}px)`); };
   const mobile = (ctxOpts.viewport?.width || 1280) < 1024;
@@ -82,6 +82,7 @@ async function run(label, ctxOpts) {
   assert.match(kpis, /Outstanding dues₹2,000/);
   assert.match(kpis, /Total fees collected₹2,950/);
   await shot('1-dashboard');
+  if (!mobile) assert.equal(await page.locator('[data-navbar] [data-testid=more-btn]:visible').evaluate((e) => e.className.includes('bg-brand-500')), false, 'More is not highlighted on the dashboard');
   step('dashboard: totals, ₹2,000 outstanding, ₹2,950 collected (imported) come from the database');
 
   // ---- add student (validation then success)

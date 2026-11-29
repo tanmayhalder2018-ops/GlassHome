@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { cx } from '../lib/format';
-import { Avatar, IconButton } from './ui';
+import { Avatar, Backdrop, IconButton } from './ui';
 
 // Jio-style navigation in the Rhythm Zone colours: black bar + yellow active pill on
 // desktop, bottom tab bar + "More" sheet with colourful tiles on phones.
@@ -71,8 +71,9 @@ export default function Layout() {
 
   return (
     <div className="min-h-full">
-      {/* ---------- top bar ---------- */}
-      <header className="no-print sticky top-0 z-30 bg-[var(--ink)] text-white">
+      <Backdrop />
+      {/* ---------- top bar (dark frosted glass) ---------- */}
+      <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-[var(--glass-dark)] text-white backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
           <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
             <img src={logo} alt="" className="size-9 rounded-xl object-cover ring-1 ring-white/10" />
@@ -88,7 +89,7 @@ export default function Layout() {
             <div className="relative" ref={menuRef}>
               <button onClick={() => setMenu(!menu)} data-testid="more-btn" aria-expanded={menu} className={cx('flex h-9 items-center gap-1 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors', moreActive ? 'bg-brand-500 text-zinc-900' : 'text-white/75 hover:bg-white/10 hover:text-white')}>More<ChevronDown className="size-4" /></button>
               {menu && (
-                <div className="anim-rise absolute left-0 top-11 z-40 grid w-[340px] grid-cols-2 gap-1 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-2 text-[var(--text)] shadow-2xl" data-more>
+                <div className="glass glass-strong anim-rise absolute left-0 top-11 z-40 grid w-[340px] grid-cols-2 gap-1 rounded-[22px] p-2 text-[var(--text)] shadow-2xl" data-more>
                   {moreDesktop.map((k) => (
                     <NavLink key={k} to={ITEMS[k].to} data-nav={ITEMS[k].label} className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl p-2.5 text-[13.5px] font-semibold hover:bg-[var(--surface-2)]', isActive && 'bg-[var(--surface-2)]')}>
                       <span className={cx('flex size-9 items-center justify-center rounded-xl [&>svg]:size-[18px]', ITEMS[k].tile)}>{ITEMS[k].icon}</span>{ITEMS[k].label}
@@ -109,15 +110,15 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="print-area mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10"><Outlet /></main>
+      <main className="print-area mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10"><div key={loc.pathname} className="anim-page"><Outlet /></div></main>
 
       {/* ---------- phone: bottom tab bar ---------- */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] lg:hidden" data-navbar data-testid="tabbar">
+      <nav className="glass no-print fixed inset-x-0 bottom-0 z-30 rounded-t-[24px] border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] lg:hidden" data-navbar data-testid="tabbar">
         <div className="mx-auto grid h-16 max-w-md grid-cols-5">
           {PHONE_TABS.map((k) => (
             <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} aria-label={ITEMS[k].label}
               className={({ isActive }) => cx('flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', isActive ? 'text-[var(--text)]' : 'text-[var(--text-3)]')}>
-              {({ isActive }) => <><span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition-colors [&>svg]:size-5', isActive && 'bg-brand-500 text-zinc-900')}>{ITEMS[k].icon}</span>{ITEMS[k].short || ITEMS[k].label}</>}
+              {({ isActive }) => <><span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition-all duration-300 [&>svg]:size-5', isActive && 'scale-105 bg-brand-500 text-zinc-900 shadow-[0_4px_14px_-4px_rgb(245_179_1/.7)]')}>{ITEMS[k].icon}</span>{ITEMS[k].short || ITEMS[k].label}</>}
             </NavLink>
           ))}
           <button onClick={() => setSheet(true)} data-testid="more-btn" aria-label="More" className={cx('flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold', sheet ? 'text-[var(--text)]' : 'text-[var(--text-3)]')}>
@@ -129,8 +130,8 @@ export default function Layout() {
       {/* ---------- phone: "More" sheet with colourful tiles ---------- */}
       {sheet && (
         <div className="no-print fixed inset-0 z-40 overscroll-contain lg:hidden">
-          <div className="anim-fade absolute inset-0 touch-none bg-black/50" onClick={() => setSheet(false)} />
-          <div className="anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[28px] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)] shadow-2xl" data-more data-testid="more-sheet">
+          <div className="anim-fade absolute inset-0 touch-none bg-black/30 backdrop-blur-md" onClick={() => setSheet(false)} />
+          <div className="glass glass-strong anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[30px] border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl" data-more data-testid="more-sheet">
             <div className="flex items-center justify-between px-5 pb-2 pt-4">
               <div className="flex items-center gap-3"><Avatar name={user?.name || ''} size={36} /><div className="leading-tight"><p className="text-[14px] font-bold">{user?.name}</p><p className="text-[12px] muted">{user?.role}</p></div></div>
               <IconButton label="Close menu" onClick={() => setSheet(false)}><X className="size-5" /></IconButton>
@@ -138,15 +139,15 @@ export default function Layout() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
               <div className="grid grid-cols-4 gap-x-2 gap-y-4 pt-2">
                 {ALL.filter(allowed).map((k) => (
-                  <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} onClick={() => setSheet(false)} className="flex flex-col items-center gap-1.5 text-center">
+                  <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} onClick={() => setSheet(false)} className="anim-rise flex flex-col items-center gap-1.5 text-center active:scale-95">
                     <span className={cx('flex size-14 items-center justify-center rounded-2xl [&>svg]:size-6', ITEMS[k].tile)}>{ITEMS[k].icon}</span>
                     <span className="text-[11.5px] font-semibold leading-tight">{ITEMS[k].short || ITEMS[k].label}</span>
                   </NavLink>
                 ))}
               </div>
               <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={toggle} className="flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-[13.5px] font-semibold">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}{dark ? 'Light theme' : 'Dark theme'}</button>
-                <button onClick={logout} className="flex h-11 items-center justify-center gap-2 rounded-full border border-[var(--border-strong)] text-[13.5px] font-semibold text-red-600"><LogOut className="size-4" />Log out</button>
+                <button onClick={toggle} className="glass flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold">{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}{dark ? 'Light theme' : 'Dark theme'}</button>
+                <button onClick={logout} className="glass flex h-11 items-center justify-center gap-2 rounded-full text-[13.5px] font-semibold text-red-600"><LogOut className="size-4" />Log out</button>
               </div>
             </div>
           </div>

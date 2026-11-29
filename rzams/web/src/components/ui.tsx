@@ -1,6 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, Loader2, Search, X, XCircle } from 'lucide-react';
 import { cx, initials } from '../lib/format';
+
+// ---------------- Background glow behind the glass ----------------
+export function Backdrop() {
+  return (
+    <div aria-hidden className="no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]">
+      <span className="backdrop-blob" style={{ width: '46vmax', height: '46vmax', left: '-12vmax', top: '-14vmax', background: 'var(--blob-1)', animation: 'drift-a 26s ease-in-out infinite alternate' }} />
+      <span className="backdrop-blob" style={{ width: '38vmax', height: '38vmax', right: '-10vmax', top: '18vh', background: 'var(--blob-2)', animation: 'drift-b 30s ease-in-out infinite alternate' }} />
+      <span className="backdrop-blob" style={{ width: '34vmax', height: '34vmax', left: '22vw', bottom: '-16vmax', background: 'var(--blob-3)', animation: 'drift-b 34s ease-in-out infinite alternate-reverse' }} />
+      <span className="backdrop-blob" style={{ width: '26vmax', height: '26vmax', right: '18vw', bottom: '6vh', background: 'var(--blob-4)', opacity: 0.35, animation: 'drift-a 38s ease-in-out infinite alternate-reverse' }} />
+    </div>
+  );
+}
 
 // ---------------- Button ----------------
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brand';
@@ -10,7 +23,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, chil
   const variants: Record<Variant, string> = {
     primary: 'bg-[var(--ink)] text-white hover:bg-zinc-800 dark:bg-brand-500 dark:text-zinc-900 dark:hover:bg-brand-400',
     brand: 'bg-brand-500 text-zinc-900 hover:bg-brand-400 shadow-sm',
-    secondary: 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-2)]',
+    secondary: 'glass text-[var(--text)] hover:bg-[var(--glass-strong)]',
     ghost: 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]',
     danger: 'bg-red-600 text-white hover:bg-red-700',
   };
@@ -50,7 +63,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search…', classN
 }
 export function Segmented<T extends string>({ value, options, onChange, size = 'md' }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
-    <div className="inline-flex rounded-full border border-[var(--border)] bg-[var(--surface-2)] p-0.5">
+    <div className="glass inline-flex rounded-full p-0.5">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} className={cx('rounded-full px-3.5 font-semibold transition-colors', size === 'sm' ? 'h-7 text-[12.5px]' : 'h-8 text-[13px]', value === o.value ? 'bg-[var(--ink)] text-white dark:bg-brand-500 dark:text-zinc-900' : 'text-[var(--text-2)] hover:text-[var(--text)]')}>{o.label}</button>
       ))}
@@ -63,7 +76,7 @@ export function Tabs<T extends string>({ value, tabs, onChange }: { value: T; ta
       {tabs.map((t) => (
         <button key={t.value} role="tab" aria-selected={value === t.value} onClick={() => onChange(t.value)}
           className={cx('h-9 shrink-0 rounded-full border px-4 text-[13.5px] font-semibold transition-colors',
-            value === t.value ? 'border-[var(--ink)] bg-[var(--ink)] text-white dark:border-brand-500 dark:bg-brand-500 dark:text-zinc-900' : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-2)] hover:text-[var(--text)]')}>
+            value === t.value ? 'border-[var(--ink)] bg-[var(--ink)] text-white dark:border-brand-500 dark:bg-brand-500 dark:text-zinc-900' : 'glass text-[var(--text-2)] hover:text-[var(--text)]')}>
           {t.label}{t.count !== undefined && <span className={cx('ml-1.5 rounded-full px-1.5 py-0.5 text-[11px]', value === t.value ? 'bg-white/20' : 'bg-[var(--surface-2)] faint')}>{t.count}</span>}
         </button>
       ))}
@@ -96,7 +109,7 @@ export function StatCard({ label, value, sub, icon, tone = 'neutral', onClick }:
   const ic: Record<Tone, string> = { neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300', green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400', red: 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400', blue: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400', violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400' };
   const Comp = onClick ? 'button' : 'div';
   return (
-    <Comp onClick={onClick} className={cx('card flex w-full items-start gap-3.5 bg-[var(--surface)] p-4 text-left text-[var(--text)] sm:p-5', onClick && 'transition-colors hover:border-[var(--border-strong)]')}>
+    <Comp onClick={onClick} className={cx('card flex w-full items-start gap-3.5 p-4 text-left text-[var(--text)] sm:p-5', onClick && 'lift')}>
       {icon && <span className={cx('flex size-11 shrink-0 items-center justify-center rounded-2xl [&>svg]:size-5', ic[tone])}>{icon}</span>}
       <span className="min-w-0">
         <span className="block text-[12.5px] muted">{label}</span>
@@ -156,9 +169,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   }, [open]);
   if (!open) return null;
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[size];
-  return (
-    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" className={cx('anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl sm:rounded-[24px]', w)}>
+  // rendered at the end of <body>: a glass (backdrop-filter) parent would otherwise trap a fixed dialog inside it
+  return createPortal(
+    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={ref} role="dialog" aria-modal="true" className={cx('glass glass-strong anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-[28px] shadow-2xl sm:rounded-[26px]', w)}>
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
           <div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{description && <p className="mt-0.5 text-[13px] muted">{description}</p>}</div>
           <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4" /></IconButton>
@@ -166,7 +180,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         <div className="overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] px-5 py-3.5 pb-[max(14px,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -193,7 +208,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6 lg:bottom-6" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="anim-rise pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-[13.5px] shadow-lg">
+          <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="glass glass-strong anim-rise pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] shadow-lg">
             <span className="mt-0.5">{icons[t.tone]}</span><span className="toast-text">{t.text}</span>
           </div>
         ))}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Lock, Server } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { getApiUrl, isValidApiUrl, setApiUrl } from '../lib/api';
-import { Button, Field, Input } from '../components/ui';
+import { Backdrop, Button, Field, Input } from '../components/ui';
 
 export default function Login() {
   const { login, error: sessionError } = useApp();
@@ -25,14 +25,15 @@ export default function Login() {
 
   return (
     <div className="relative flex min-h-full items-center justify-center px-4 py-10">
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[46vh] rounded-b-[40px] bg-[var(--ink)]" />
+      <Backdrop />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-[46vh] rounded-b-[44px] border-b border-white/10 bg-[var(--glass-dark)] backdrop-blur-2xl" />
       <div className="relative w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center text-white">
           <img src="/brand/rza-logo.png" alt="Rhythm Zone Academy" className="mb-4 size-20 rounded-[22px] object-cover ring-2 ring-brand-500/60" />
           <h1 className="text-[24px] font-extrabold tracking-tight">RZAMS <span className="text-brand-400">Pro</span></h1>
           <p className="mt-1 text-[13.5px] text-white/65">Rhythm Zone Academy · T Music Lab</p>
         </div>
-        <form onSubmit={submit} className="card space-y-4 rounded-[24px] p-6 shadow-xl" noValidate>
+        <form onSubmit={submit} className="card anim-rise space-y-4 rounded-[26px] p-6 shadow-xl" noValidate>
           {editServer && (
             <Field label="Server address" hint="One-time setup: the Apps Script web app link (ends with /exec).">
               <Input value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" autoComplete="off" />
