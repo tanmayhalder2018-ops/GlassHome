@@ -56,8 +56,8 @@ export default function Dashboard() {
   return (
     <>
       <section className="relative mb-5 overflow-hidden rounded-[30px] border border-white/10 bg-[rgb(10_10_10/.86)] p-5 text-white shadow-[0_20px_50px_-20px_rgb(0_0_0/.5)] backdrop-blur-2xl sm:p-7" data-testid="hero">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brand-500/35 blur-3xl" style={{ animation: 'drift-a 18s ease-in-out infinite alternate' }} />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 size-56 rounded-full bg-orange-500/25 blur-3xl" style={{ animation: 'drift-b 22s ease-in-out infinite alternate' }} />
+        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brand-500/35 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 size-56 rounded-full bg-orange-500/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-transparent" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>

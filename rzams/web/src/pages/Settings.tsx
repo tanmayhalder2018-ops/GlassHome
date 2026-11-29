@@ -139,7 +139,7 @@ function Data() {
   const setup = async () => {
     if (!(await confirm({ title: 'Run one-time setup?', text: 'A backup copy of the spreadsheet is made first. Then default courses are created, students are linked to courses by their instrument, and existing Fees payments are imported as transactions. Existing rows are not changed or deleted.', confirmLabel: 'Back up and run setup' }))) return;
     setBusy('setup');
-    try { const r = await api<{ coursesCreated: string[]; studentsLinked: number; legacyImported: number }>('system.setup'); toast(`Setup done: ${r.coursesCreated.length} courses, ${r.studentsLinked} students linked, ${r.legacyImported} payments imported`); await reload(); }
+    try { const r = await api<{ coursesCreated: string[]; studentsLinked: number; legacyImported: number }>('system.setup'); await reload(); toast(`Setup done: ${r.coursesCreated.length} courses, ${r.studentsLinked} students linked, ${r.legacyImported} payments imported`); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(''); }
   };
   return (

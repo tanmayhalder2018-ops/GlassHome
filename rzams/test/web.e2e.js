@@ -299,11 +299,27 @@ async function run(label, ctxOpts) {
   if (mobile) await page.getByRole('button', { name: 'Close menu' }).click(); else await page.locator('[data-testid=more-btn]:visible').click();
   step('settings saved; staff user created; staff login has no Expenses or admin settings');
 
+  // ---- background glow stays still while scrolling (and when the phone's address bar resizes the viewport)
+  if (mobile) {
+    await go('Students');
+    const blob = page.locator('.backdrop-blob').first();
+    const before = await blob.boundingBox();
+    await page.mouse.wheel(0, 900); await page.waitForTimeout(150);
+    const vp = page.viewportSize();
+    await page.setViewportSize({ width: vp.width, height: vp.height + 56 }); await page.waitForTimeout(150); // address bar hidden
+    const after = await blob.boundingBox();
+    await page.setViewportSize(vp);
+    assert.deepEqual([after.x, after.y, after.width, after.height].map(Math.round), [before.x, before.y, before.width, before.height].map(Math.round), 'background did not move or resize');
+    assert.equal(await blob.evaluate((e) => getComputedStyle(e).animationName), 'none', 'background is not animated');
+    step('background glow stays still while scrolling and when the address bar hides');
+  }
+
   // ---- phone menu: page behind it must not scroll
   if (mobile) {
     await go('Dashboard');
+    await page.waitForTimeout(400); // the new page first scrolls itself to the top
     await page.evaluate(() => window.scrollTo(0, 400));
-    await page.waitForTimeout(100);
+    await page.waitForFunction(() => window.scrollY > 100);
     const y0 = await page.evaluate(() => window.scrollY);
     await page.locator('[data-testid=more-btn]:visible').click();
     assert.equal(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'page locked while menu open');
@@ -311,7 +327,8 @@ async function run(label, ctxOpts) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.wheel(0, 600);
     await page.waitForTimeout(200);
-    assert.equal(await page.evaluate(() => document.body.style.top), `-${y0}px`, 'page did not move behind the menu');
+    const topNow = await page.evaluate(() => document.body.style.top);
+    assert.equal(topNow, `-${y0}px`, 'page did not move behind the menu');
     await page.getByRole('button', { name: 'Close menu' }).click();
     await page.waitForTimeout(100);
     assert.equal(await page.evaluate(() => window.scrollY), y0, 'scroll position restored after closing');

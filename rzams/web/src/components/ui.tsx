@@ -5,12 +5,15 @@ import { cx, initials } from '../lib/format';
 
 // ---------------- Background glow behind the glass ----------------
 export function Backdrop() {
+  // Static glow, sized in px from the first viewport: on phones the address bar hiding while scrolling
+  // changes vh/vmax, which made viewport-sized blobs jump. Nothing here moves.
+  const [m] = useState(() => Math.max(window.innerWidth, window.innerHeight));
   return (
-    <div aria-hidden className="no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]">
-      <span className="backdrop-blob" style={{ width: '46vmax', height: '46vmax', left: '-12vmax', top: '-14vmax', background: 'var(--blob-1)', animation: 'drift-a 26s ease-in-out infinite alternate' }} />
-      <span className="backdrop-blob" style={{ width: '38vmax', height: '38vmax', right: '-10vmax', top: '18vh', background: 'var(--blob-2)', animation: 'drift-b 30s ease-in-out infinite alternate' }} />
-      <span className="backdrop-blob" style={{ width: '34vmax', height: '34vmax', left: '22vw', bottom: '-16vmax', background: 'var(--blob-3)', animation: 'drift-b 34s ease-in-out infinite alternate-reverse' }} />
-      <span className="backdrop-blob" style={{ width: '26vmax', height: '26vmax', right: '18vw', bottom: '6vh', background: 'var(--blob-4)', opacity: 0.35, animation: 'drift-a 38s ease-in-out infinite alternate-reverse' }} />
+    <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 -z-10 overflow-hidden bg-[var(--bg)]" style={{ height: 'max(100lvh, 100vh)' }}>
+      <span className="backdrop-blob" style={{ width: m * 0.46, height: m * 0.46, left: -m * 0.12, top: -m * 0.14, background: 'var(--blob-1)' }} />
+      <span className="backdrop-blob" style={{ width: m * 0.38, height: m * 0.38, right: -m * 0.1, top: m * 0.2, background: 'var(--blob-2)' }} />
+      <span className="backdrop-blob" style={{ width: m * 0.34, height: m * 0.34, left: '22%', top: m * 0.62, background: 'var(--blob-3)' }} />
+      <span className="backdrop-blob" style={{ width: m * 0.26, height: m * 0.26, right: '16%', top: m * 0.5, background: 'var(--blob-4)', opacity: 0.25 }} />
     </div>
   );
 }
