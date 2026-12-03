@@ -9,7 +9,11 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.drawable.BitmapDrawable
@@ -82,7 +86,9 @@ object Wallpapers {
     private fun copyFile(ctx: Context) = File(ctx.filesDir, "wallpaper.jpg")
 
     /** True when Android lets us read the system wallpaper (needed for blur over it). */
-    fun hasSystemAccess(): Boolean = Environment.isExternalStorageManager()
+    fun hasSystemAccess(ctx: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+        else ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
     fun accessIntent(ctx: Context): Intent =
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + ctx.packageName))
@@ -92,8 +98,14 @@ object Wallpapers {
         runCatching { WallpaperManager.getInstance(ctx).getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
 
     private fun screenMax(ctx: Context): Int {
-        val b = ctx.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
-        return max(b.width(), b.height())
+        if (Build.VERSION.SDK_INT >= 30) {
+            val b = ctx.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+            return max(b.width(), b.height())
+        }
+        val dm = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        ctx.getSystemService(WindowManager::class.java).defaultDisplay.getRealMetrics(dm)
+        return max(dm.widthPixels, dm.heightPixels)
     }
 
     /** Renders a preset at full screen size and sets it as the system (and optionally lock) wallpaper. */
@@ -144,7 +156,7 @@ object Wallpapers {
      */
     fun resolve(ctx: Context, prefs: LauncherPrefs): WallpaperSet? {
         val bmp = when {
-            hasSystemAccess() -> readSystem(ctx)
+            hasSystemAccess(ctx) -> readSystem(ctx)
             prefs.copyWallpaperId == systemId(ctx) && copyFile(ctx).exists() -> BitmapFactory.decodeFile(copyFile(ctx).path)
             else -> null
         } ?: return null

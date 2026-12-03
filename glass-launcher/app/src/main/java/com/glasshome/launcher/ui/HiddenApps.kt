@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
 import android.os.CancellationSignal
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -71,13 +72,18 @@ object DeviceLock {
     }
 
     fun authenticate(activity: Activity, onSuccess: () -> Unit, onError: (String) -> Unit) {
-        val prompt = BiometricPrompt.Builder(activity)
+        val builder = BiometricPrompt.Builder(activity)
             .setTitle("Hidden apps")
             .setSubtitle("Unlock to see your hidden apps")
-            .setAllowedAuthenticators(
+        if (Build.VERSION.SDK_INT >= 30) {
+            builder.setAllowedAuthenticators(
                 BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
             )
-            .build()
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        }
+        val prompt = builder.build()
         runCatching {
             prompt.authenticate(
                 CancellationSignal(),

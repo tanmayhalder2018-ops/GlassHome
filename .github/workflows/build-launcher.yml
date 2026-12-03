@@ -24,9 +24,10 @@ jobs:
       - name: Build release APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleTabRelease assemblePhoneRelease --no-daemon --stacktrace
+          ./gradlew assembleTabRelease assemblePhoneRelease assembleRealmeRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/tab/release/app-tab-release.apk GlassLauncher-TabS10Lite.apk
           cp app/build/outputs/apk/phone/release/app-phone-release.apk GlassLauncher-OnePlusNord5.apk
+          cp app/build/outputs/apk/realme/release/app-realme-release.apk GlassLauncher-Realme3Pro.apk
       - uses: actions/upload-artifact@v4
         with:
           name: GlassLauncher-apks
@@ -42,4 +43,5 @@ jobs:
           body: |
             Glass Launcher — install GlassLauncher-TabS10Lite.apk on the Galaxy Tab S10 Lite
             and GlassLauncher-OnePlusNord5.apk on the OnePlus Nord 5.
+            GlassLauncher-Realme3Pro.apk is for the Realme 3 Pro (works on Android 10 and newer).
             Built from ${{ github.ref_name }} @ ${{ github.sha }}.

@@ -4,6 +4,7 @@ An iOS / iPadOS-style home screen. Two builds come out of every run:
 
 - `GlassLauncher-TabS10Lite.apk` — Samsung Galaxy Tab S10 Lite (tablet layout, rotates)
 - `GlassLauncher-OnePlusNord5.apk` — OnePlus Nord 5 (iPhone-style 4-column layout, portrait)
+- `GlassLauncher-Realme3Pro.apk` — Realme 3 Pro (same phone layout, runs on Android 10+; live blur needs Android 12, so sheets fade instead)
 
 ## Features
 - Frosted-glass dock, widgets and page dots (real blur of the wallpaper behind them)

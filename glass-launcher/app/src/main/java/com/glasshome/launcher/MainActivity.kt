@@ -3,6 +3,7 @@ package com.glasshome.launcher
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -47,7 +48,8 @@ class MainActivity : ComponentActivity() {
     /** Ask for 90/120 Hz: many phones keep third-party launchers at 60 Hz otherwise. */
     private fun preferHighestRefreshRate() {
         runCatching {
-            val d = display ?: return
+            @Suppress("DEPRECATION")
+            val d = (if (Build.VERSION.SDK_INT >= 30) display else windowManager.defaultDisplay) ?: return
             val cur = d.mode
             val best = d.supportedModes
                 .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }

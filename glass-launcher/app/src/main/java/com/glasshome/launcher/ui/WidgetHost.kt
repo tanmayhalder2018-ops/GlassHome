@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.view.ViewGroup
@@ -145,13 +146,13 @@ class WidgetController(private val activity: Activity) {
     /** Preferred height for a widget in the Today view. */
     fun heightDp(id: Int, density: Float): Float {
         val info = info(id) ?: return 160f
-        val fromCells = if (info.targetCellHeight > 0) info.targetCellHeight * 92f else 0f
+        val fromCells = if (Build.VERSION.SDK_INT >= 31 && info.targetCellHeight > 0) info.targetCellHeight * 92f else 0f
         return max(info.minHeight / density, fromCells).coerceIn(110f, 420f)
     }
 
     fun widthCells(id: Int, density: Float): Float {
         val info = info(id) ?: return 2f
-        if (info.targetCellWidth > 0) return info.targetCellWidth.toFloat()
+        if (Build.VERSION.SDK_INT >= 31 && info.targetCellWidth > 0) return info.targetCellWidth.toFloat()
         return (info.minWidth / density / 90f).coerceIn(1f, 4f)
     }
 
@@ -189,7 +190,14 @@ fun AndroidWidget(id: Int, controller: WidgetController, modifier: Modifier = Mo
             .onSizeChanged { s ->
                 val w = s.width / density.density
                 val h = s.height / density.density
-                if (w > 0 && h > 0) runCatching { view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h))) }
+                if (w > 0 && h > 0) runCatching {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        view.updateAppWidgetSize(Bundle(), w.toInt(), h.toInt(), w.toInt(), h.toInt())
+                    }
+                }
             },
     )
 }
@@ -250,8 +258,8 @@ fun WidgetPicker(
                 PickerEntry(W_BATTERY, null, "Battery", "Glass Launcher"),
             )
             builtins + controller.providers().map { p ->
-                val cw = if (p.targetCellWidth > 0) p.targetCellWidth else ((p.minWidth / density.density) / 90f).toInt().coerceIn(1, 4)
-                val ch = if (p.targetCellHeight > 0) p.targetCellHeight else ((p.minHeight / density.density) / 90f).toInt().coerceIn(1, 4)
+                val cw = if (Build.VERSION.SDK_INT >= 31 && p.targetCellWidth > 0) p.targetCellWidth else ((p.minWidth / density.density) / 90f).toInt().coerceIn(1, 4)
+                val ch = if (Build.VERSION.SDK_INT >= 31 && p.targetCellHeight > 0) p.targetCellHeight else ((p.minHeight / density.density) / 90f).toInt().coerceIn(1, 4)
                 PickerEntry(null, p, controller.label(p), "${controller.appLabel(p)} · $cw×$ch")
             }
         }

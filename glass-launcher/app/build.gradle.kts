@@ -12,8 +12,8 @@ android {
         applicationId = "com.glasshome.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.6.0"
+        versionCode = 13
+        versionName = "1.7.0"
     }
 
     flavorDimensions += "device"
@@ -24,6 +24,12 @@ android {
         }
         create("phone") {
             dimension = "device"
+            buildConfigField("boolean", "PHONE", "true")
+        }
+        // Realme 3 Pro runs Android 10, so this build also installs on Android 10 / 11.
+        create("realme") {
+            dimension = "device"
+            minSdk = 29
             buildConfigField("boolean", "PHONE", "true")
         }
     }
@@ -57,6 +63,11 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    lint {
+        // Catch any Android 12+ call that would crash on the Android 10 build.
+        fatal += "NewApi"
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

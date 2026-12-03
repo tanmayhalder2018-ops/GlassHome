@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -226,7 +227,7 @@ fun LauncherApp(
     var lastPickerTarget by remember { mutableStateOf("home") }
     val entrance = remember { Animatable(1f) }
     val unlock = remember { Animatable(1f) }
-    var hasAccess by remember { mutableStateOf(Wallpapers.hasSystemAccess()) }
+    var hasAccess by remember { mutableStateOf(Wallpapers.hasSystemAccess(ctx)) }
     var wallpaperReload by remember { mutableIntStateOf(0) }
     val seenSystemId = remember { intArrayOf(Wallpapers.systemId(ctx)) }
     var applying by remember { mutableStateOf(false) }
@@ -333,6 +334,19 @@ fun LauncherApp(
         }
     }
 
+    // Android 10 asks with a normal permission dialog; 11+ uses the "All files access" page.
+    val askStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        hasAccess = Wallpapers.hasSystemAccess(ctx)
+        wallpaperReload++
+    }
+    fun requestWallpaperAccess() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            runCatching { ctx.startActivity(Wallpapers.accessIntent(ctx)) }
+        } else {
+            askStorage.launch(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
+
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) applyWallpaper({ Wallpapers.applyPhoto(ctx, prefs, uri, lockToo) }, -1)
     }
@@ -377,7 +391,7 @@ fun LauncherApp(
                     scope.launch { menuAnim.snapTo(0f) }
                 }
                 Lifecycle.Event.ON_START -> {
-                    val access = Wallpapers.hasSystemAccess()
+                    val access = Wallpapers.hasSystemAccess(ctx)
                     val id = Wallpapers.systemId(ctx)
                     if (access != hasAccess || id != seenSystemId[0]) {
                         if (id != seenSystemId[0]) prefs.setWallpaper(-2)
@@ -632,7 +646,13 @@ fun LauncherApp(
                     .fillMaxSize()
                     .graphicsLayer {
                         val u = unlock.value
-                        alpha = (u * 1.8f).coerceIn(0f, 1f)
+                        var a = (u * 1.8f).coerceIn(0f, 1f)
+                        if (Build.VERSION.SDK_INT < 31) {
+                            // No real-time blur before Android 12: fade the icons out behind sheets instead.
+                            val sheets = maxOf(overlay.progress, menuAnim.value, settingsAnim.value, pickerAnim.value)
+                            a *= 1f - 0.88f * sheets.coerceIn(0f, 1f)
+                        }
+                        alpha = a
                     }
                     .onGloballyPositioned { glassRoot.coords = it },
             ) {
@@ -724,7 +744,7 @@ fun LauncherApp(
                         }
                     } else if (wallpaper == null && !hasAccess && !bannerDismissed) {
                         AccessBanner(
-                            onAllow = { runCatching { ctx.startActivity(Wallpapers.accessIntent(ctx)) } },
+                            onAllow = { requestWallpaperAccess() },
                             onDismiss = prefs::dismissBanner,
                             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
                         )
@@ -781,7 +801,7 @@ fun LauncherApp(
                     hiddenCount = hidden.size,
                     hasAccess = hasAccess,
                     lockToo = lockToo,
-                    onRequestAccess = { runCatching { ctx.startActivity(Wallpapers.accessIntent(ctx)) } },
+                    onRequestAccess = { requestWallpaperAccess() },
                     onLockToo = prefs::setLockToo,
                     onWallpaper = { i -> applyWallpaper({ Wallpapers.applyPreset(ctx, prefs, i, lockToo) }, i) },
                     onPickPhoto = { pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
