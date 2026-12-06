@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadBackend, seed, isDate } = require('./gas-mock');
+const { loadBackend, seed, isDate, FIXED_NOW } = require('./gas-mock');
 
 function setup() {
   const env = loadBackend();
@@ -12,9 +12,9 @@ function setup() {
   const call = (fn, ...a) => JSON.parse(JSON.stringify(env.ctx[fn](tok, ...a)));
   return { env, tok, call, ctx: env.ctx };
 }
-const CUR = (() => { const d = new Date(); return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear(); })();
-const NEXT = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear(); })();
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const CUR = (() => { const d = new Date(FIXED_NOW); return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear(); })();
+const NEXT = (() => { const d = new Date(FIXED_NOW); d.setDate(1); d.setMonth(d.getMonth() + 1); return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear(); })();
+const today = () => { const d = new Date(FIXED_NOW); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 test('current month is November 2026 (tests assume FEE_START_MONTH = current month)', () => {
   assert.equal(CUR, 'November 2026');

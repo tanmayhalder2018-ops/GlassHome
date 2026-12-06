@@ -6,13 +6,13 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright');
-const { loadBackend, seed } = require('./gas-mock');
+const { loadBackend, seed, FIXED_NOW } = require('./gas-mock');
 
 const DIST = path.join(__dirname, '..', 'web', 'dist');
 const SHOTS = process.argv[2] || null;
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const now = new Date();
+const now = new Date(FIXED_NOW);
 const CUR = `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
 
 async function run(label, ctxOpts) {
@@ -20,6 +20,7 @@ async function run(label, ctxOpts) {
   seed(env);
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...ctxOpts, acceptDownloads: true });
+  await context.clock.setFixedTime(FIXED_NOW); // browser uses the same fixed day as the backend
   await context.exposeFunction('__gasApi', (body) => { const b = JSON.parse(body); return JSON.stringify(env.api(b.action, b.data, b.token)); });
   await context.addInitScript(() => {
     window.__RZAMS_TRANSPORT__ = (body) => window.__gasApi(JSON.stringify(body)).then((t) => new Promise((r) => setTimeout(() => r(JSON.parse(t)), 40)));
@@ -211,10 +212,14 @@ async function run(label, ctxOpts) {
   const pdfPath = await dl2.path();
   try {
     const text = require('child_process').execFileSync('pdftotext', [pdfPath, '-']).toString();
-    assert.match(text, new RegExp(`CLASS DATES[\\s\\S]*${CUR} · 1 class`), 'class dates printed on the invoice');
+    assert.match(text, /MONTH & CLASSES/, 'new invoice layout');
+    assert.match(text, new RegExp(`${CUR}[\\s\\S]{0,40}1 class`), 'class dates printed under the month on the invoice');
+    if (SHOTS) fs.copyFileSync(pdfPath, path.join(SHOTS, `invoice-classes-${label}.pdf`));
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  await page.getByTestId('inv-wa').click();
+  assert.match(decodeURIComponent(await page.evaluate(() => window.__opened.slice(-1)[0])), new RegExp(`Classes \\(${CUR}\\): `), 'class dates in the WhatsApp message');
   await page.keyboard.press('Escape');
-  step('class dates shown on the profile and printed on the invoice (reprint)');
+  step('class dates shown on the profile, printed on the invoice (reprint) and in the WhatsApp message');
 
   // ---- reminders
   await go('Reminders');

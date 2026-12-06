@@ -5,7 +5,7 @@ import { newRequestId } from '../lib/api';
 import type { Payment, Pending, Student } from '../lib/types';
 import { cleanPhone, cx, fillTemplate, fmtDate, fmtPhone, monthIndex, monthLabel, rupees } from '../lib/format';
 import { courseName, feeDueDate, lastBilledMonth } from '../lib/derive';
-import { buildInvoicePdf, invoiceFileName } from '../lib/invoice';
+import { buildInvoicePdf, classDateList, invoiceFileName } from '../lib/invoice';
 import { downloadBlob, openWhatsApp, printBlob, shareFile, waNumber } from '../lib/share';
 import { Badge, Button, Field, Input, Modal, Select, Textarea, useUi } from './ui';
 
@@ -158,18 +158,22 @@ export function InvoiceDialog({ payment, onClose }: { payment: Payment | null; o
   const [voidMode, setVoidMode] = useState(false);
   const [voidReason, setVoidReason] = useState('');
   const blobRef = useRef<Blob | null>(null);
-  useEffect(() => { blobRef.current = null; setWaStatus(null); setPdfStatus(null); }, [payment?.id, payment?.status]);
+  const classKey = payment ? data.classlog.filter((c) => c.studentId === payment.studentId).map((c) => c.id).join(',') : '';
+  useEffect(() => { blobRef.current = null; setWaStatus(null); setPdfStatus(null); }, [payment?.id, payment?.status, classKey]);
   if (!payment) return null;
   const p = data.payments.find((x) => x.id === payment.id) || payment;
   const student = data.students.find((s) => s.id === p.studentId);
   const batch = student ? data.batches.find((b) => b.id === student.batchId) : undefined;
   const number = waNumber(student?.whatsapp, student?.phone);
   const canShareFiles = typeof navigator !== 'undefined' && !!(navigator as Navigator & { canShare?: unknown }).canShare;
-  const message = fillTemplate(data.settings.invoiceTemplate, { name: p.studentName, academy: data.settings.academyName, id: p.studentId, course: p.course || (student ? courseName(data, student) : ''), amount: Number(p.amount).toLocaleString('en-IN'), due: Number(p.remaining || 0).toLocaleString('en-IN'), invoice: p.invoiceNo || p.id });
+  const billedMonths = (p.allocation && p.allocation.length ? p.allocation.map((a) => a.month) : String(p.months || '').split(',').map((x) => x.trim())).filter(Boolean);
+  const classDates = billedMonths.map((m) => ({ month: m, dates: data.classlog.filter((c) => c.studentId === p.studentId && c.month === m).map((c) => c.date).sort() }));
+  const classLines = classDates.filter((c) => c.dates.length).map((c) => `Classes (${c.month}): ${classDateList(c.dates)}`).join('\n');
+  const baseMessage = fillTemplate(data.settings.invoiceTemplate, { name: p.studentName, academy: data.settings.academyName, id: p.studentId, course: p.course || (student ? courseName(data, student) : ''), amount: Number(p.amount).toLocaleString('en-IN'), due: Number(p.remaining || 0).toLocaleString('en-IN'), invoice: p.invoiceNo || p.id });
+  // class dates go just before the closing thank-you line
+  const message = classLines ? (() => { const lines = baseMessage.split('\n'); const at = lines.length > 1 && /thank/i.test(lines[lines.length - 1]) ? lines.length - 1 : lines.length; lines.splice(at, 0, classLines); return lines.join('\n'); })() : baseMessage;
 
   const pdf = async () => {
-    const months = (p.allocation && p.allocation.length ? p.allocation.map((a) => a.month) : String(p.months || '').split(',').map((x) => x.trim())).filter(Boolean);
-    const classDates = months.map((m) => ({ month: m, dates: data.classlog.filter((c) => c.studentId === p.studentId && c.month === m).map((c) => c.date).sort() }));
     if (!blobRef.current) blobRef.current = await buildInvoicePdf({ payment: p, student, batchName: batch?.name, settings: data.settings, classDates });
     return blobRef.current;
   };

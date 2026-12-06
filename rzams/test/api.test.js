@@ -3,10 +3,10 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadBackend, seed } = require('./gas-mock');
+const { loadBackend, seed, FIXED_NOW } = require('./gas-mock');
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const now = new Date();
+const now = new Date(FIXED_NOW);
 const CUR = MONTHS[now.getMonth()] + ' ' + now.getFullYear();
 const nextMonth = (k) => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
 const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

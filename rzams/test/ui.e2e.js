@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright');
-const { loadBackend, seed } = require('./gas-mock');
+const { loadBackend, seed, FIXED_NOW } = require('./gas-mock');
 
 const SRC = path.join(__dirname, '..', 'src');
 const SHOTS = process.argv[2] || null;
@@ -29,6 +29,7 @@ async function run(label, contextOpts) {
   seed(env);
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...contextOpts, acceptDownloads: true });
+  await context.clock.setFixedTime(FIXED_NOW);
   await context.exposeFunction('__gas', (name, argsJson) => {
     try {
       if (typeof env.ctx[name] !== 'function' || /_$/.test(name)) throw new Error('Script function not found: ' + name);

@@ -8,6 +8,13 @@ const crypto = require('crypto');
 
 const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
 const pad = (n) => String(n).padStart(2, '0');
+// Tests run on a fixed "today" so results do not change with the real calendar.
+// Override with RZAMS_TEST_NOW=2026-12-06T12:00:00+05:30 if needed.
+const FIXED_NOW = new Date(process.env.RZAMS_TEST_NOW || '2026-11-19T12:00:00+05:30').getTime();
+class FixedDate extends Date {
+  constructor(...a) { if (a.length) super(...a); else super(FIXED_NOW); }
+  static now() { return FIXED_NOW; }
+}
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // Google Sheets turns typed text into dates/numbers unless the cell is plain text.
@@ -110,7 +117,7 @@ function makeServices(props) {
 
 function loadBackend(props = { APP_PASSWORD: 'test-pass' }) {
   const env = makeServices(props);
-  const ctx = vm.createContext({ ...env.services });
+  const ctx = vm.createContext({ ...env.services, Date: FixedDate });
   // Apps Script shares one global scope across .gs files
   for (const f of ['Code.gs', 'Api.gs']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, { filename: f });
   // helper: call the JSON API exactly as the web app does
@@ -142,4 +149,4 @@ function seed(env) {
   env.sheets['Settings'].rows.push(['defaultBilling', 'Prepaid'], ['feeStartMonth', 'November 2026']);
 }
 
-module.exports = { loadBackend, seed, isDate };
+module.exports = { loadBackend, seed, isDate, FIXED_NOW };
