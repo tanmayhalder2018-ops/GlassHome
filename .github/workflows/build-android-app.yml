@@ -1,0 +1,45 @@
+name: Build ChordSathi Android app
+
+on:
+  push:
+    branches: [claude/song-graphic-video-youtube-jgzlyo]
+    paths: ['chord-app/**', 'android-app/**', '.github/workflows/build-android-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export VERSION_NAME=$(node -p "JSON.parse(require('fs').readFileSync('chord-app/manifest.webmanifest','utf8')).version")
+          bash android-app/build.sh
+      - name: Publish to the android-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-latest >/dev/null 2>&1 || \
+            gh release create android-latest --title "ChordSathi Android app" \
+              --notes "Latest Android build of ChordSathi. Download ChordSathi.apk on your phone and open it to install."
+          gh release upload android-latest ChordSathi.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChordSathi-apk
+          path: ChordSathi.apk
