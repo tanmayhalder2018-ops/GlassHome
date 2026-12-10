@@ -14,7 +14,9 @@
  * =====================================================================
  */
 
-var API_VERSION = '3.2.0';
+var API_VERSION = '3.3.0';
+var BOOT_CACHE_SECONDS = 600; // safety net for sheet changes that do not fire onEdit (e.g. deleting rows by hand)
+var CACHE_CHUNK = 90000;      // CacheService allows 100 KB per value
 var PASSWORD_ITERATIONS = 300;
 var ROLE_ADMIN = 'Admin', ROLE_STAFF = 'Staff';
 
@@ -398,7 +400,7 @@ function apiLogin_(d) {
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   var pu = publicUser_(user);
   cache.put('rzams_pro_session_' + token, JSON.stringify(pu), SESSION_DURATION);
-  try { withLock_(function () { REQ_.tables = {}; var row = findBy_('users', 'username', user.username); if (row) writeRow_('users', { lastLogin: nowIso_() }, row._row); }); } catch (e) {}
+  try { withLock_(function () { REQ_.tables = {}; var row = findBy_('users', 'username', user.username); if (row) writeRow_('users', { lastLogin: nowIso_() }, row._row); }, true); } catch (e) {} // last-login time does not need a fresh cache
   REQ_.user = pu;
   return { token: token, user: pu };
 }
@@ -441,13 +443,50 @@ function verifyLegacyPassword_(password) {
 // ---------------------------------------------------------------------
 // Bootstrap: everything the app needs in one round trip
 // ---------------------------------------------------------------------
+/**
+ * Bootstrap is cached (CacheService, split into chunks) until any write or sheet edit changes the
+ * data version, so opening the app does not re-read 15+ sheets every time.
+ */
 function apiBootstrap_() {
+  var cache = CacheService.getScriptCache(), ver = cache.get('rzams_data_ver');
+  if (!ver) { ver = Utilities.getUuid(); cache.put('rzams_data_ver', ver, 21600); }
+  var full = null;
+  try {
+    var n = Number(cache.get('rzams_boot_' + ver + '_n') || 0);
+    if (n > 0) {
+      var keys = []; for (var i = 0; i < n; i++) keys.push('rzams_boot_' + ver + '_' + i);
+      var parts = cache.getAll(keys), json = '';
+      for (var j = 0; j < n; j++) { if (parts[keys[j]] === undefined || parts[keys[j]] === null) { json = ''; break; } json += parts[keys[j]]; }
+      if (json) full = JSON.parse(json);
+    }
+  } catch (e) { full = null; }
+  var cached = !!full;
+  if (!full) {
+    full = buildBootstrap_();
+    try {
+      var str = JSON.stringify(full), chunks = {}, count = Math.ceil(str.length / CACHE_CHUNK);
+      if (count <= 80) { // stay well inside the cache's size limits
+        for (var k = 0; k < count; k++) chunks['rzams_boot_' + ver + '_' + k] = str.substr(k * CACHE_CHUNK, CACHE_CHUNK);
+        cache.putAll(chunks, BOOT_CACHE_SECONDS);
+        cache.put('rzams_boot_' + ver + '_n', String(count), BOOT_CACHE_SECONDS);
+      }
+    } catch (e) {}
+  }
   var isAdmin = REQ_.user.role === ROLE_ADMIN;
+  full.user = REQ_.user;
+  full.meta.cached = cached;
+  if (!isAdmin) { full.expenses = []; full.users = []; }
+  return full;
+}
+
+/** Everything the app needs, admin view (staff copies are trimmed in apiBootstrap_). */
+function buildBootstrap_() {
+  var isAdmin = true;
   var students = rowsOf_('students'), fees = rowsOf_('fees');
   var studio = readTable_('studio').rows.map(function (r) { var o = clean_(r); o.row = r._row; return o; });
   var tasks = readTable_('tasks').rows.map(function (r) { var o = clean_(r); o.row = r._row; return o; });
   return {
-    user: REQ_.user,
+    user: null,
     meta: metaInfo_(),
     settings: publicSettings_(),
     students: students,

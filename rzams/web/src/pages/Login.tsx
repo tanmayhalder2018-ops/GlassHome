@@ -26,7 +26,7 @@ export default function Login() {
   return (
     <div className="relative flex min-h-full items-center justify-center px-4 py-10">
       <Backdrop />
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[46vh] rounded-b-[44px] border-b border-white/10 bg-[var(--glass-dark)] backdrop-blur-2xl" />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-[46vh] border-b-[3px] border-brand-500 bg-[var(--ink)]" />
       <div className="relative w-full max-w-[400px]">
         <div className="mb-6 flex flex-col items-center text-center text-white">
           <img src="/brand/rza-logo.png" alt="Rhythm Zone Academy" className="mb-4 size-20 rounded-[22px] object-cover ring-2 ring-brand-500/60" />

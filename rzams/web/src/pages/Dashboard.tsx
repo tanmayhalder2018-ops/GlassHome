@@ -55,18 +55,16 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   return (
     <>
-      <section className="relative mb-5 overflow-hidden rounded-[30px] border border-white/10 bg-[rgb(10_10_10/.86)] p-5 text-white shadow-[0_20px_50px_-20px_rgb(0_0_0/.5)] backdrop-blur-2xl sm:p-7" data-testid="hero">
-        <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brand-500/35 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 right-32 size-56 rounded-full bg-orange-500/25 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-transparent" />
+      <section className="relative mb-5 overflow-hidden rounded-[22px] bg-[var(--ink)] p-5 text-white sm:p-7" data-testid="hero">
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-brand-500" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="text-[13px] font-medium text-white/60">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <h1 className="mt-1 text-[26px] font-extrabold tracking-tight sm:text-[30px]">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user?.name?.split(' ')[0] || ''}</h1>
             <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-              <div><p className="text-[12px] text-white/60">Outstanding</p><p className="num text-[22px] font-bold text-brand-400">{rupees(m.outstanding)}</p></div>
-              <div><p className="text-[12px] text-white/60">Collected in {monthLabel(cur).split(' ')[0]}</p><p className="num text-[22px] font-bold">{rupees(m.revenueThisMonth)}</p></div>
-              <div><p className="text-[12px] text-white/60">Classes today</p><p className="num text-[22px] font-bold">{m.classesToday}</p></div>
+              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Outstanding</p><p className="num text-[22px] font-bold text-brand-400">{rupees(m.outstanding)}</p></div>
+              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Collected in {monthLabel(cur).split(' ')[0]}</p><p className="num text-[22px] font-bold">{rupees(m.revenueThisMonth)}</p></div>
+              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Classes today</p><p className="num text-[22px] font-bold">{m.classesToday}</p></div>
             </div>
           </div>
           <Button variant="brand" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay" className="self-start md:self-auto">Record payment</Button>
@@ -83,7 +81,7 @@ export default function Dashboard() {
           { label: 'Schedule', icon: <CalendarDays />, tile: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400', to: '/schedule' },
         ].map((q) => {
           const inner = <><span className={`flex size-12 items-center justify-center rounded-2xl [&>svg]:size-[22px] ${q.tile}`}>{q.icon}</span><span className="text-[12px] font-semibold leading-tight">{q.label}</span></>;
-          const cls = 'card lift flex flex-col items-center gap-2 px-1 py-3 text-center';
+          const cls = 'panel lift flex flex-col items-center gap-2 px-1 py-3 text-center';
           return q.to ? <Link key={q.label} to={q.to} className={cls}>{inner}</Link> : <button key={q.label} onClick={q.onClick} className={cls}>{inner}</button>;
         })}
       </div>

@@ -4,19 +4,8 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, Search, X, XCircle } from '
 import { cx, initials } from '../lib/format';
 
 // ---------------- Background glow behind the glass ----------------
-export function Backdrop() {
-  // Static glow, sized in px from the first viewport: on phones the address bar hiding while scrolling
-  // changes vh/vmax, which made viewport-sized blobs jump. Nothing here moves.
-  const [m] = useState(() => Math.max(window.innerWidth, window.innerHeight));
-  return (
-    <div aria-hidden className="no-print pointer-events-none fixed inset-x-0 top-0 -z-10 overflow-hidden bg-[var(--bg)]" style={{ height: 'max(100lvh, 100vh)' }}>
-      <span className="backdrop-blob" style={{ width: m * 0.46, height: m * 0.46, left: -m * 0.12, top: -m * 0.14, background: 'var(--blob-1)' }} />
-      <span className="backdrop-blob" style={{ width: m * 0.38, height: m * 0.38, right: -m * 0.1, top: m * 0.2, background: 'var(--blob-2)' }} />
-      <span className="backdrop-blob" style={{ width: m * 0.34, height: m * 0.34, left: '22%', top: m * 0.62, background: 'var(--blob-3)' }} />
-      <span className="backdrop-blob" style={{ width: m * 0.26, height: m * 0.26, right: '16%', top: m * 0.5, background: 'var(--blob-4)', opacity: 0.25 }} />
-    </div>
-  );
-}
+/** plain page background (the invoice theme has no glow) */
+export function Backdrop() { return null; }
 
 // ---------------- Button ----------------
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brand';
@@ -103,7 +92,7 @@ export function Badge({ tone = 'neutral', children, dot }: { tone?: Tone; childr
 export function Card({ children, className, title, action, padded = true }: { children: ReactNode; className?: string; title?: ReactNode; action?: ReactNode; padded?: boolean }) {
   return (
     <section className={cx('card', className)}>
-      {(title || action) && <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1"><h2 className="text-[15px] font-bold">{title}</h2>{action}</header>}
+      {(title || action) && <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-1"><h2 className="eyebrow">{title}</h2>{action}</header>}
       <div className={padded ? 'p-5 pt-3' : ''}>{children}</div>
     </section>
   );
@@ -112,10 +101,10 @@ export function StatCard({ label, value, sub, icon, tone = 'neutral', onClick }:
   const ic: Record<Tone, string> = { neutral: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300', green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400', amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400', red: 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400', blue: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400', violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400' };
   const Comp = onClick ? 'button' : 'div';
   return (
-    <Comp onClick={onClick} className={cx('card flex w-full items-start gap-3.5 p-4 text-left text-[var(--text)] sm:p-5', onClick && 'lift')}>
+    <Comp onClick={onClick} className={cx('panel flex w-full items-start gap-3.5 p-4 text-left text-[var(--text)] sm:p-5', onClick && 'lift')}>
       {icon && <span className={cx('flex size-11 shrink-0 items-center justify-center rounded-2xl [&>svg]:size-5', ic[tone])}>{icon}</span>}
       <span className="min-w-0">
-        <span className="block text-[12.5px] muted">{label}</span>
+        <span className="eyebrow block">{label}</span>
         <span className="num mt-0.5 block truncate text-[22px] font-bold tracking-tight">{value}</span>
         {sub && <span className="mt-0.5 block truncate text-[12px] faint">{sub}</span>}
       </span>
@@ -174,7 +163,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const w = { sm: 'sm:max-w-md', md: 'sm:max-w-xl', lg: 'sm:max-w-3xl' }[size];
   // rendered at the end of <body>: a glass (backdrop-filter) parent would otherwise trap a fixed dialog inside it
   return createPortal(
-    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/30 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" className={cx('glass glass-strong anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-[28px] shadow-2xl sm:rounded-[26px]', w)}>
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
           <div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{description && <p className="mt-0.5 text-[13px] muted">{description}</p>}</div>

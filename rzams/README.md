@@ -157,6 +157,15 @@ retry returns the first payment instead of creating a second one. Invoice number
 (`RZA-2026-0001`) are sequential and never reused. Wrong payments are **voided** (admin only, with a
 reason) – the fee ledger is reversed and the invoice is marked VOID; nothing is deleted.
 
+## Speed
+
+* The server keeps the app's data in Apps Script's cache, so opening the app does not re-read every
+  tab. Any change made through the app or the old screen, and any hand edit in the Sheet (the
+  `onEdit` simple trigger), refreshes it; it also expires after 10 minutes as a safety net.
+* The admin app keeps the last loaded data on the device, shows it instantly and updates it in the
+  background ("Updating…"); the copy is removed on log out or when the session ends.
+* After login all pages are fetched in the background, so moving between pages does not wait.
+
 ## 6. Security checklist
 
 - [x] No password in code or in the repository; `APP_PASSWORD` only bootstraps the first admin.

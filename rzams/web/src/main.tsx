@@ -22,10 +22,21 @@ const Reports = lazy(() => import('./pages/Reports'));
 const Studio = lazy(() => import('./pages/Studio'));
 const SettingsPage = lazy(() => import('./pages/Settings'));
 
+// After the app has loaded, fetch every page in the background so opening a page is instant.
+const PAGE_IMPORTS = [() => import('./pages/Dashboard'), () => import('./pages/Students'), () => import('./pages/StudentProfile'), () => import('./pages/Classes'), () => import('./pages/Payments'), () => import('./pages/Invoices'), () => import('./pages/Reminders'), () => import('./pages/Schedule'), () => import('./pages/Courses'), () => import('./pages/Teachers'), () => import('./pages/Expenses'), () => import('./pages/Reports'), () => import('./pages/Studio'), () => import('./pages/Settings'), () => import('./lib/invoice')];
+let warmed = false;
+function warmUp() {
+  if (warmed) return; warmed = true;
+  const run = async () => { for (const load of PAGE_IMPORTS as (() => Promise<unknown>)[]) { try { await load(); } catch { /* offline: pages load when opened */ } } };
+  const w = window as Window & { requestIdleCallback?: (cb: () => void) => void };
+  if (w.requestIdleCallback) w.requestIdleCallback(run); else setTimeout(run, 800);
+}
+
 function Gate() {
   const { user, data, loading, error, reload, logout, isAdmin } = useApp();
   if (loading) return <div className="flex h-full items-center justify-center"><Spinner label="Loading RZAMS Pro…" /></div>;
   if (!user) return <Login />;
+  warmUp();
   if (!data) return <div className="flex h-full items-center justify-center"><div className="card max-w-md"><ErrorState text={error || 'Could not load data.'} onRetry={reload} /><div className="pb-6 text-center"><button className="text-sm muted underline" onClick={logout}>Log out</button></div></div></div>;
   return (
     <Suspense fallback={<Spinner />}>

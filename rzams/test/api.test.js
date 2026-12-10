@@ -428,3 +428,39 @@ test('class dates: add per student or many students at once, no duplicates, no f
   assert.equal(ok('students.save', { ...s, classesPerMonth: 4 }).student.classesPerMonth, 4);
   assert.match(call('students.save', { ...s, classesPerMonth: 2.5 }).error, /whole number/);
 });
+
+test('bootstrap cache: second open is served from cache; any write, sheet edit or legacy write refreshes it', () => {
+  const { ok, env } = setup();
+  const a = ok('app.bootstrap', {});
+  assert.equal(a.meta.cached, false);
+  const b = ok('app.bootstrap', {});
+  assert.equal(b.meta.cached, true, 'served from cache');
+  assert.deepEqual(b.students.map((s) => s.id), a.students.map((s) => s.id));
+  // a write through the API
+  ok('students.save', { name: 'Cache Kid', phone: '9000000777', fee: 500 });
+  const c = ok('app.bootstrap', {});
+  assert.equal(c.meta.cached, false);
+  assert.ok(c.students.some((s) => s.name === 'Cache Kid'));
+  // a hand edit in the Google Sheet (onEdit trigger)
+  ok('app.bootstrap', {});
+  env.sheets['Students'].rows.find((r) => r[1] === 'Cache Kid')[1] = 'Edited By Hand';
+  env.ctx.onEdit({});
+  const d = ok('app.bootstrap', {});
+  assert.equal(d.meta.cached, false);
+  assert.ok(d.students.some((s) => s.name === 'Edited By Hand'));
+  // logging in again does not throw the cache away
+  ok('app.bootstrap', {});
+  env.api('auth.login', { username: 'admin', password: 'test-pass' });
+  assert.equal(ok('app.bootstrap', {}).meta.cached, true);
+  // staff never get expenses or users, even from the admin-built cache
+  ok('users.save', { username: 'desk', name: 'Desk', role: 'Staff', password: 'deskpass1' });
+  ok('expenses.save', { date: '2026-11-01', category: 'Rent', amount: 100 });
+  ok('app.bootstrap', {});
+  const st = env.api('auth.login', { username: 'desk', password: 'deskpass1' }).data.token;
+  const sb = env.api('app.bootstrap', {}, st).data;
+  assert.equal(sb.meta.cached, true);
+  assert.deepEqual(sb.expenses, []);
+  assert.deepEqual(sb.users, []);
+  assert.equal(sb.user.role, 'Staff');
+  assert.equal(ok('app.bootstrap', {}).expenses.length, 1, 'admin still sees expenses');
+});

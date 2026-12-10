@@ -27,7 +27,7 @@ export interface Reminder { id: string; date: string; studentId: string; student
 export interface StudioClient { row: number; clientName: string; phone: string; projectName: string; total: number; advance: number; due: number; status: string }
 export interface Task { row: number; date: string; task: string; priority: string; status: string; notes: string }
 export interface Pending { studentId: string; name: string; phone: string; month: string; monthIndex: number; amount: number; paid: number; due: number; recorded: boolean; advance?: boolean }
-export interface Meta { today: string; currentMonth: string; currentMonthIndex: number; feeStartMonth: string; version: string; setupDone: boolean }
+export interface Meta { cached?: boolean; today: string; currentMonth: string; currentMonthIndex: number; feeStartMonth: string; version: string; setupDone: boolean }
 
 export interface Settings {
   academyName: string; studioName: string; tagline: string; address: string; phone: string; whatsapp: string; email: string; website: string;

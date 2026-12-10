@@ -153,11 +153,17 @@ function feeStartMonthIndex_() {
   return idx >= 0 ? idx : monthIndex_(DEFAULT_FEE_START_MONTH);
 }
 
-function withLock_(fn) {
+function withLock_(fn, keepCache) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw new Error('The sheet is busy. Please try again in a few seconds.');
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { return fn(); } finally { if (!keepCache) bumpDataVersion_(); lock.releaseLock(); } // any write makes the cached data stale
 }
+
+/** Cached app data is keyed by this version; changing it makes every cached copy stale. */
+function bumpDataVersion_() { try { CacheService.getScriptCache().put('rzams_data_ver', Utilities.getUuid(), 21600); } catch (e) {} }
+
+/** Simple trigger: someone edited the Google Sheet by hand -> the app must not show old cached data. */
+function onEdit(e) { bumpDataVersion_(); }
 
 function money_(v) { var n = Number(v); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
 

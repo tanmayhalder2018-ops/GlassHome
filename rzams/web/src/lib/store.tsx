@@ -32,6 +32,8 @@ interface Ctx {
   user: User | null;
   data: AppData | null;
   loading: boolean;
+  /** true while fresh data is loading behind data saved on this device */
+  refreshing: boolean;
   error: string;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
@@ -43,10 +45,22 @@ interface Ctx {
 
 const DataCtx = createContext<Ctx | null>(null);
 
+// Last loaded data is kept on this device so the app opens instantly; it is refreshed in the
+// background, and removed on logout or when the session ends.
+const SNAP_KEY = 'rzams_snapshot_v1';
+function readSnapshot(): AppData | null {
+  try { const raw = localStorage.getItem(SNAP_KEY); return raw ? (JSON.parse(raw) as AppData) : null; } catch { return null; }
+}
+function writeSnapshot(d: AppData | null) {
+  try { if (d) localStorage.setItem(SNAP_KEY, JSON.stringify(d)); else localStorage.removeItem(SNAP_KEY); } catch { /* storage full or blocked: just skip */ }
+}
+
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<AppData | null>(null);
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(!!getToken());
+  const snap = getToken() ? readSnapshot() : null;
+  const [data, setData] = useState<AppData | null>(snap);
+  const [user, setUser] = useState<User | null>(snap?.user ?? null);
+  const [loading, setLoading] = useState<boolean>(!!getToken() && !snap);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const dataRef = useRef<AppData | null>(null);
   dataRef.current = data;
@@ -54,20 +68,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     const t = getToken();
     if (t) api('auth.logout', { token: t }).catch(() => {});
-    setToken(null); setUser(null); setData(null); setLoading(false);
+    setToken(null); setUser(null); setData(null); setLoading(false); writeSnapshot(null);
   }, []);
 
-  useEffect(() => { setAuthLostHandler(() => { setToken(null); setUser(null); setData(null); setError('Your session expired. Please log in again.'); }); }, []);
+  useEffect(() => { setAuthLostHandler(() => { setToken(null); setUser(null); setData(null); writeSnapshot(null); setError('Your session expired. Please log in again.'); }); }, []);
 
   const reload = useCallback(async () => {
-    setError('');
+    setError(''); setRefreshing(true);
     try {
       const d = await api<AppData>('app.bootstrap', {}, { retries: 1 });
       setData(d); setUser(d.user);
     } catch (e) {
       if (!(e instanceof ApiError && e.code === 'AUTH')) setError((e as Error).message);
-    } finally { setLoading(false); }
+    } finally { setLoading(false); setRefreshing(false); }
   }, []);
+
+  // keep the device copy in step with what is on screen (debounced)
+  useEffect(() => {
+    if (!data || !getToken()) return;
+    const t = setTimeout(() => writeSnapshot(data), 400);
+    return () => clearTimeout(t);
+  }, [data]);
 
   useEffect(() => { if (getToken()) reload(); }, [reload]);
 
@@ -83,7 +104,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return r;
   }, []);
 
-  const value = useMemo<Ctx>(() => ({ user, data, loading, error, login, logout, reload, mutate, isAdmin: user?.role === 'Admin' }), [user, data, loading, error, login, logout, reload, mutate]);
+  const value = useMemo<Ctx>(() => ({ user, data, loading, refreshing, error, login, logout, reload, mutate, isAdmin: user?.role === 'Admin' }), [user, data, loading, refreshing, error, login, logout, reload, mutate]);
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
 }
 

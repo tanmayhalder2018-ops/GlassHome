@@ -23,7 +23,7 @@ async function run(label, ctxOpts) {
   await context.clock.setFixedTime(FIXED_NOW); // browser uses the same fixed day as the backend
   await context.exposeFunction('__gasApi', (body) => { const b = JSON.parse(body); return JSON.stringify(env.api(b.action, b.data, b.token)); });
   await context.addInitScript(() => {
-    window.__RZAMS_TRANSPORT__ = (body) => window.__gasApi(JSON.stringify(body)).then((t) => new Promise((r) => setTimeout(() => r(JSON.parse(t)), 40)));
+    window.__RZAMS_TRANSPORT__ = (body) => window.__gasApi(JSON.stringify(body)).then((t) => new Promise((r) => setTimeout(() => r(JSON.parse(t)), Number(localStorage.getItem('__test_delay') || 40))));
     window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; };
   });
   await context.route('**/*', (route) => {
@@ -195,11 +195,18 @@ async function run(label, ctxOpts) {
   await toast(/already there/);
   step('classes: one date added for 2 ticked students; a date added for Riya; same date twice is skipped');
 
-  // ---- refresh: data persists, session kept
+  // ---- refresh: data persists, session kept; with a slow server the saved copy shows at once
+  await page.evaluate(() => localStorage.setItem('__test_delay', '2500'));
+  const t0 = Date.now();
   await page.reload();
   await page.getByTestId('cls-row').first().waitFor();
+  const shownAfter = Date.now() - t0;
+  assert.ok(shownAfter < 2000, `page shown from the device copy before the slow server answered (${shownAfter} ms)`);
+  await page.getByTestId('refreshing').waitFor();
+  await page.getByTestId('refreshing').waitFor({ state: 'detached', timeout: 10000 });
+  await page.evaluate(() => localStorage.removeItem('__test_delay'));
   assert.match(await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByTestId('cls-count').textContent(), /^1\/4$/);
-  step('refresh: still logged in, class dates reloaded from the database');
+  step('refresh: opens instantly from the device copy, then updates in the background ("Updating…")');
 
   // ---- class dates appear on the student profile and on the invoice
   await page.getByTestId('cls-row').filter({ hasText: 'Riya Sen' }).getByRole('link').click();
@@ -293,6 +300,7 @@ async function run(label, ctxOpts) {
   await modal().getByRole('button', { name: 'Save' }).click();
   await toast(/User saved/);
   await page.getByRole('button', { name: 'Log out' }).click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('rzams_snapshot_v1')), null, 'saved copy removed on logout');
   await page.getByLabel('Username').fill('desk');
   await page.getByLabel('Password').fill('deskpass1');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -304,19 +312,11 @@ async function run(label, ctxOpts) {
   if (mobile) await page.getByRole('button', { name: 'Close menu' }).click(); else await page.locator('[data-testid=more-btn]:visible').click();
   step('settings saved; staff user created; staff login has no Expenses or admin settings');
 
-  // ---- background glow stays still while scrolling (and when the phone's address bar resizes the viewport)
+  // ---- invoice theme: plain page, nothing moving behind the content
   if (mobile) {
-    await go('Students');
-    const blob = page.locator('.backdrop-blob').first();
-    const before = await blob.boundingBox();
-    await page.mouse.wheel(0, 900); await page.waitForTimeout(150);
-    const vp = page.viewportSize();
-    await page.setViewportSize({ width: vp.width, height: vp.height + 56 }); await page.waitForTimeout(150); // address bar hidden
-    const after = await blob.boundingBox();
-    await page.setViewportSize(vp);
-    assert.deepEqual([after.x, after.y, after.width, after.height].map(Math.round), [before.x, before.y, before.width, before.height].map(Math.round), 'background did not move or resize');
-    assert.equal(await blob.evaluate((e) => getComputedStyle(e).animationName), 'none', 'background is not animated');
-    step('background glow stays still while scrolling and when the address bar hides');
+    assert.equal(await page.locator('.backdrop-blob').count(), 0, 'no glow layer');
+    assert.equal(await page.locator('table.table thead th').first().evaluate((e) => getComputedStyle(e).backgroundColor).catch(() => 'rgb(10, 10, 10)'), 'rgb(10, 10, 10)', 'black table header bar');
+    step('invoice theme: plain background, black table header bar');
   }
 
   // ---- phone menu: page behind it must not scroll

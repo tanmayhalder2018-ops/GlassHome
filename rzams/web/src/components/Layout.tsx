@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
+import { BarChart3, Bell, Loader2, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { cx } from '../lib/format';
 import { Avatar, Backdrop, IconButton } from './ui';
@@ -50,7 +50,7 @@ function useScrollLock(on: boolean) {
 }
 
 export default function Layout() {
-  const { user, logout, isAdmin, data } = useApp();
+  const { user, logout, isAdmin, data, refreshing, error } = useApp();
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export default function Layout() {
     <div className="min-h-full">
       <Backdrop />
       {/* ---------- top bar (dark frosted glass) ---------- */}
-      <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-[var(--glass-dark)] text-white backdrop-blur-xl backdrop-saturate-150">
+      <header className="no-print sticky top-0 z-30 border-b-[3px] border-brand-500 bg-[var(--ink)] text-white">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
           <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
             <img src={logo} alt="" className="size-9 rounded-xl object-cover ring-1 ring-white/10" />
@@ -100,6 +100,8 @@ export default function Layout() {
             </div>
           </nav>
           <div className="ml-auto flex items-center gap-1">
+            {refreshing && <span className="mr-1 flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-white/80" data-testid="refreshing"><Loader2 className="size-3.5 animate-spin" />Updating…</span>}
+            {!refreshing && error && <span className="mr-1 hidden rounded-full bg-red-500/20 px-2.5 py-1 text-[11.5px] font-semibold text-red-200 sm:inline" title={error}>Offline – showing saved data</span>}
             <IconButton label={dark ? 'Light theme' : 'Dark theme'} onClick={toggle} className="text-white/80 hover:bg-white/10 hover:text-white">{dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</IconButton>
             <div className="ml-1 hidden items-center gap-2.5 sm:flex">
               <Avatar name={user?.name || ''} size={32} />
@@ -130,7 +132,7 @@ export default function Layout() {
       {/* ---------- phone: "More" sheet with colourful tiles ---------- */}
       {sheet && (
         <div className="no-print fixed inset-0 z-40 overscroll-contain lg:hidden">
-          <div className="anim-fade absolute inset-0 touch-none bg-black/30 backdrop-blur-md" onClick={() => setSheet(false)} />
+          <div className="anim-fade absolute inset-0 touch-none bg-black/45" onClick={() => setSheet(false)} />
           <div className="glass glass-strong anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[30px] border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl" data-more data-testid="more-sheet">
             <div className="flex items-center justify-between px-5 pb-2 pt-4">
               <div className="flex items-center gap-3"><Avatar name={user?.name || ''} size={36} /><div className="leading-tight"><p className="text-[14px] font-bold">{user?.name}</p><p className="text-[12px] muted">{user?.role}</p></div></div>
