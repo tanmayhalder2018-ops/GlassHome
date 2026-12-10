@@ -76,7 +76,40 @@ class WidgetController(private val activity: Activity) {
     private class Pending(val id: Int, val info: AppWidgetProviderInfo, val onAdded: (Int) -> Unit)
     private var pending: Pending? = null
 
-    fun startListening() = runCatching { host.startListening() }
+    // One view per widget for the whole session: re-creating views (e.g. when a page scrolls
+    // away) can leave a widget stuck on "Loading…" until its app happens to update it.
+    private val views = HashMap<Int, AppWidgetHostView>()
+    private val sizes = HashMap<Int, SizeF>()
+
+    fun startListening() {
+        runCatching { host.startListening() }
+        // Nudge every widget to send fresh content (clocks often only update on these events).
+        for ((id, v) in views) sizes[id]?.let { applySize(v, it) }
+    }
+
+    fun view(id: Int): AppWidgetHostView? = views[id] ?: createView(id)?.also { views[id] = it }
+
+    fun setSize(id: Int, w: Float, h: Float) {
+        val sz = SizeF(w, h)
+        if (sizes[id] == sz) return
+        sizes[id] = sz
+        views[id]?.let { applySize(it, sz) }
+    }
+
+    private fun hostOptions() = Bundle().apply {
+        putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+    }
+
+    private fun applySize(v: AppWidgetHostView, sz: SizeF) {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 31) {
+                v.updateAppWidgetSize(hostOptions(), listOf(sz))
+            } else {
+                @Suppress("DEPRECATION")
+                v.updateAppWidgetSize(hostOptions(), sz.width.toInt(), sz.height.toInt(), sz.width.toInt(), sz.height.toInt())
+            }
+        }
+    }
     fun stopListening() = runCatching { host.stopListening() }
 
     fun providers(): List<AppWidgetProviderInfo> = runCatching { awm.installedProviders }.getOrDefault(emptyList())
@@ -94,7 +127,7 @@ class WidgetController(private val activity: Activity) {
     fun add(info: AppWidgetProviderInfo, onAdded: (Int) -> Unit) {
         val id = host.allocateAppWidgetId()
         pending = Pending(id, info, onAdded)
-        val bound = runCatching { awm.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null) }.getOrDefault(false)
+        val bound = runCatching { awm.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, hostOptions()) }.getOrDefault(false)
         if (bound) {
             configure()
         } else {
@@ -135,6 +168,8 @@ class WidgetController(private val activity: Activity) {
     }
 
     fun delete(id: Int) {
+        views.remove(id)
+        sizes.remove(id)
         runCatching { host.deleteAppWidgetId(id) }
     }
 
@@ -172,7 +207,7 @@ fun appWidgetId(spec: String): Int? = if (spec.startsWith("aw:")) spec.removePre
 
 @Composable
 fun AndroidWidget(id: Int, controller: WidgetController, modifier: Modifier = Modifier) {
-    val view = remember(id) { controller.createView(id) }
+    val view = remember(id) { controller.view(id) }
     val density = LocalDensity.current
     if (view == null) {
         GlassPanel(modifier, RoundedCornerShape(26.dp)) {
@@ -185,19 +220,14 @@ fun AndroidWidget(id: Int, controller: WidgetController, modifier: Modifier = Mo
             (view.parent as? ViewGroup)?.removeView(view)
             view
         },
+        // Keep the shared view alive when this slot leaves the screen.
+        onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
         modifier = modifier
             .clip(RoundedCornerShape(26.dp))
             .onSizeChanged { s ->
                 val w = s.width / density.density
                 val h = s.height / density.density
-                if (w > 0 && h > 0) runCatching {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        view.updateAppWidgetSize(Bundle(), listOf(SizeF(w, h)))
-                    } else {
-                        @Suppress("DEPRECATION")
-                        view.updateAppWidgetSize(Bundle(), w.toInt(), h.toInt(), w.toInt(), h.toInt())
-                    }
-                }
+                if (w > 0 && h > 0) controller.setSize(id, w, h)
             },
     )
 }
