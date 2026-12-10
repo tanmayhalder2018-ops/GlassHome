@@ -88,6 +88,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -233,6 +234,8 @@ fun LauncherApp(
     val seenSystemId = remember { intArrayOf(Wallpapers.systemId(ctx)) }
     var applying by remember { mutableStateOf(false) }
     var crashReport by remember { mutableStateOf(CrashLog.read(ctx)) }
+    // Live wallpapers (e.g. OnePlus Flux) animate themselves on unlock; don't cover them.
+    var liveWallpaper by remember { mutableStateOf(Wallpapers.isLive(ctx)) }
 
     LaunchedEffect(apps) {
         if (apps.isNotEmpty() && !prefs.dockInitialized) prefs.setDock(defaultDock(apps, if (phone) 4 else 6))
@@ -340,6 +343,7 @@ fun LauncherApp(
     val askStorage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         hasAccess = Wallpapers.hasSystemAccess(ctx)
         wallpaperReload++
+        liveWallpaper = Wallpapers.isLive(ctx)
     }
     fun requestWallpaperAccess() {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -369,6 +373,7 @@ fun LauncherApp(
                     prefs.setWallpaper(-2)
                 }
                 wallpaperReload++
+        liveWallpaper = Wallpapers.isLive(ctx)
             }
         }
         runCatching { wm.addOnColorsChangedListener(l, Handler(Looper.getMainLooper())) }
@@ -400,6 +405,7 @@ fun LauncherApp(
                         hasAccess = access
                         seenSystemId[0] = id
                         wallpaperReload++
+        liveWallpaper = Wallpapers.isLive(ctx)
                     }
                     if (pendingUnlock[0] && km?.isKeyguardLocked != true) {
                         pendingUnlock[0] = false
@@ -535,6 +541,25 @@ fun LauncherApp(
         val pageCount by rememberUpdatedState(pages.size + 1)
         val pagerState = rememberPagerState(initialPage = 1) { pageCount }
 
+        // Tell the wallpaper where we are, like every launcher does: live wallpapers can scroll
+        // with the pages; a still wallpaper stays centred so it never jumps around.
+        LaunchedEffect(pagerState, liveWallpaper) {
+            val wm = WallpaperManager.getInstance(ctx)
+            snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction to pageCount }
+                .collect { (pos, count) ->
+                    val token = activity.window.decorView.windowToken ?: return@collect
+                    runCatching {
+                        if (liveWallpaper && count > 1) {
+                            wm.setWallpaperOffsetSteps(1f / (count - 1), 1f)
+                            wm.setWallpaperOffsets(token, (pos / (count - 1)).coerceIn(0f, 1f), 0.5f)
+                        } else {
+                            wm.setWallpaperOffsetSteps(0f, 0f)
+                            wm.setWallpaperOffsets(token, 0.5f, 0.5f)
+                        }
+                    }
+                }
+        }
+
         LaunchedEffect(Unit) {
             activity.homeEvents.collect {
                 when {
@@ -631,7 +656,7 @@ fun LauncherApp(
                         .graphicsLayer {
                             val u = unlock.value
                             val sheets = maxOf(overlay.progress, menuAnim.value, settingsAnim.value, pickerAnim.value)
-                            val unlockA = ((1f - u) * 1.3f).coerceIn(0f, 1f)
+                            val unlockA = if (liveWallpaper) 0f else ((1f - u) * 1.3f).coerceIn(0f, 1f)
                             alpha = maxOf(unlockA, sheets.coerceIn(0f, 1f))
                         },
                 )
@@ -640,7 +665,9 @@ fun LauncherApp(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = ((1f - unlock.value) * 0.45f).coerceIn(0f, 0.45f) }
+                    .graphicsLayer {
+                        alpha = if (liveWallpaper) 0f else ((1f - unlock.value) * 0.45f).coerceIn(0f, 0.45f)
+                    }
                     .background(Color.Black),
             )
             // Content layer: icons fly in individually (see UnlockFx); widgets/dock glass fade in.
@@ -711,6 +738,14 @@ fun LauncherApp(
                                     onMenu = { a, r -> showMenu(a, r, MenuSource.Home) },
                                     onRemove = { prefs.hide(it.key) },
                                     onRemoveWidget = { spec -> removeWidget(homeWidgets, spec, prefs::setHomeWidgets) },
+                                    onEmptyTap = { pos ->
+                                        val token = activity.window.decorView.windowToken
+                                        if (token != null) runCatching {
+                                            WallpaperManager.getInstance(ctx).sendWallpaperCommand(
+                                                token, WallpaperManager.COMMAND_TAP, pos.x.toInt(), pos.y.toInt(), 0, null,
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -1104,17 +1139,20 @@ private fun HomePage(
     onMenu: (AppInfo, Rect) -> Unit,
     onRemove: (AppInfo) -> Unit,
     onRemoveWidget: (String) -> Unit,
+    onEmptyTap: (androidx.compose.ui.geometry.Offset) -> Unit,
 ) {
     val edit by rememberUpdatedState(editMode)
     val density = LocalDensity.current.density
+    val origin = remember { arrayOf(androidx.compose.ui.geometry.Offset.Zero) }
     Column(
         Modifier
             .fillMaxSize()
             .padding(horizontal = hPad)
+            .onGloballyPositioned { origin[0] = it.positionInWindow() }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onLongPress = { onEnterEdit() },
-                    onTap = { if (edit) onExitEdit() },
+                    onTap = { o -> if (edit) onExitEdit() else onEmptyTap(origin[0] + o) },
                 )
             },
     ) {

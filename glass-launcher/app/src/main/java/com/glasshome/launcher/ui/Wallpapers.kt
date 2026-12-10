@@ -94,6 +94,10 @@ object Wallpapers {
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + ctx.packageName))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
+    /** True when the home screen uses a live (animated) wallpaper. */
+    fun isLive(ctx: Context): Boolean =
+        runCatching { WallpaperManager.getInstance(ctx).wallpaperInfo != null }.getOrDefault(false)
+
     fun systemId(ctx: Context): Int =
         runCatching { WallpaperManager.getInstance(ctx).getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
 
