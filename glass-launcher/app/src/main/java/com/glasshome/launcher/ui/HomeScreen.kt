@@ -103,6 +103,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.glasshome.launcher.CrashLog
 import com.glasshome.launcher.MainActivity
 import com.glasshome.launcher.data.AppInfo
 import com.glasshome.launcher.data.AppRepository
@@ -231,6 +232,7 @@ fun LauncherApp(
     var wallpaperReload by remember { mutableIntStateOf(0) }
     val seenSystemId = remember { intArrayOf(Wallpapers.systemId(ctx)) }
     var applying by remember { mutableStateOf(false) }
+    var crashReport by remember { mutableStateOf(CrashLog.read(ctx)) }
 
     LaunchedEffect(apps) {
         if (apps.isNotEmpty() && !prefs.dockInitialized) prefs.setDock(defaultDock(apps, if (phone) 4 else 6))
@@ -490,6 +492,7 @@ fun LauncherApp(
         // Dock icons shrink if the dock would not fit the screen width.
         val dockN = dockApps.size.coerceAtLeast(1)
         val dockIcon = minOf(iconSize, (maxWidth - 24.dp - 28.dp - profile.dockSpacing * (dockN - 1)) / dockN)
+            .coerceAtLeast(28.dp)
         val dockArea = dockIcon + 24.dp + 14.dp
         val gridH = maxHeight - topInset - bottomInset - profile.topReserve - dotsH - dockArea
         val hPad = if (phone) 14.dp else if (maxWidth > 900.dp) 48.dp else 28.dp
@@ -742,6 +745,26 @@ fun LauncherApp(
                             }
                             GlassPill("Done", bold = true) { editMode = false }
                         }
+                    } else if (crashReport != null) {
+                        CrashBanner(
+                            onSend = {
+                                val text = crashReport ?: ""
+                                runCatching {
+                                    ctx.startActivity(
+                                        Intent.createChooser(
+                                            Intent(Intent.ACTION_SEND).setType("text/plain")
+                                                .putExtra(Intent.EXTRA_SUBJECT, "Glass Launcher crash report")
+                                                .putExtra(Intent.EXTRA_TEXT, text),
+                                            "Send crash report",
+                                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                                CrashLog.clear(ctx)
+                                crashReport = null
+                            },
+                            onDismiss = { CrashLog.clear(ctx); crashReport = null },
+                            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),
+                        )
                     } else if (wallpaper == null && !hasAccess && !bannerDismissed) {
                         AccessBanner(
                             onAllow = { requestWallpaperAccess() },
@@ -961,6 +984,27 @@ fun LauncherApp(
 }
 
 @Composable
+private fun CrashBanner(onSend: () -> Unit, onDismiss: () -> Unit, modifier: Modifier) {
+    GlassPanel(modifier.padding(top = 4.dp).widthIn(max = 520.dp).padding(horizontal = 16.dp), shape = RoundedCornerShape(50)) {
+        Row(Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Launcher restarted after a problem",
+                color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.size(8.dp))
+            Text(
+                "Send report", color = Color(0xFF0A84FF), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onSend).padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+            Icon(
+                Icons.Default.Close, "Dismiss", tint = Color.White.copy(alpha = 0.7f),
+                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onDismiss).padding(6.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun AccessBanner(onAllow: () -> Unit, onDismiss: () -> Unit, modifier: Modifier) {
     GlassPanel(modifier.padding(top = 4.dp).widthIn(max = 520.dp).padding(horizontal = 16.dp), shape = RoundedCornerShape(50)) {
         Row(Modifier.padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1022,7 +1066,7 @@ private fun TodayPage(
                         W_CLOCK -> 170f
                         W_CALENDAR -> 230f
                         W_BATTERY -> 170f
-                        else -> appWidgetId(spec)?.let { controller.heightDp(it, density) } ?: 160f
+                        else -> remember(spec) { appWidgetId(spec)?.let { controller.heightDp(it, density) } ?: 160f }
                     }
                     androidx.compose.runtime.key(spec) {
                         WidgetSlot(

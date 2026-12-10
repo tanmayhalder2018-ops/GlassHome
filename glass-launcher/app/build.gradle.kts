@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.glasshome.launcher"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.glasshome.launcher"
         minSdk = 31
-        targetSdk = 35
-        versionCode = 13
-        versionName = "1.7.0"
+        targetSdk = 36
+        versionCode = 14
+        versionName = "2.0.0"
     }
 
     flavorDimensions += "device"

@@ -98,7 +98,7 @@ fun ClockWidget(now: State<LocalDateTime>, modifier: Modifier = Modifier) {
             val t = now.value
             val is24 = DateFormat.is24HourFormat(ctx)
             val time = t.format(DateTimeFormatter.ofPattern(if (is24) "HH:mm" else "h:mm"))
-            val big = (min(maxHeight.value * 0.42f, maxWidth.value * 0.26f)).sp
+            val big = (min(maxHeight.value * 0.42f, maxWidth.value * 0.26f)).coerceIn(14f, 140f).sp
             Column(Modifier.align(Alignment.BottomStart)) {
                 Text(
                     t.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault())).uppercase(),

@@ -92,12 +92,15 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                 runCatching { launcherApps.getActivityList(null, user) }.getOrDefault(emptyList())
                     .map { it to user }
             }.filter { (info, _) -> info.componentName.packageName != context.packageName }
-                .map { (info, user) ->
+                .mapNotNull { (info, user) -> runCatching {
                     val key = info.componentName.flattenToShortString() + "#" + userManager.getSerialNumberForUser(user)
                     val icon = synchronized(iconCache) { iconCache[key] } ?: run {
                         val drawable = runCatching { info.getIcon(density) }.getOrNull()
                             ?: context.packageManager.defaultActivityIcon
-                        IconRenderer.render(drawable, iconPx, shape).asImageBitmap().also {
+                        (
+                            runCatching { IconRenderer.render(drawable, iconPx, shape) }.getOrNull()
+                                ?: IconRenderer.render(context.packageManager.defaultActivityIcon, iconPx, shape)
+                            ).asImageBitmap().also {
                             synchronized(iconCache) { iconCache[key] = it }
                         }
                     }
@@ -106,7 +109,7 @@ class AppRepository(private val context: Context, private val scope: CoroutineSc
                         category = runCatching { info.applicationInfo.category }.getOrDefault(-1),
                         installed = runCatching { info.firstInstallTime }.getOrDefault(0L),
                     )
-                }
+                }.getOrNull() }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
             _apps.value = list
         }
