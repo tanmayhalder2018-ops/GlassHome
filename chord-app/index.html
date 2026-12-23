@@ -459,9 +459,19 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
         <div class="yt-frame" id="ytFrame"></div>
         <div class="yt-meta">
           <span class="yt-title" id="ytTitle"></span>
+          <span class="pill hidden" id="ytKeyBadge"></span>
+          <span class="pill alt hidden" id="ytBpmBadge"></span>
           <a class="btn sm ghost" id="ytOpenExt" href="#" target="_blank" rel="noopener">Open on YouTube</a>
         </div>
       </div>
+      <details class="howto" style="margin-top:2px">
+        <summary>Auto-analyze full song (optional server)</summary>
+        <p style="margin:8px 0 6px">Running the optional <code>youtube-backend</code> server? Paste its URL to fetch full key, BPM, and synced chords for any YouTube link (works on phones too, no tab sharing needed).</p>
+        <div class="yt-bar">
+          <input class="yt-input" id="ytBackendUrl" type="url" inputmode="url" placeholder="Backend URL (e.g. http://localhost:8000)" aria-label="YouTube backend server URL">
+          <button class="btn primary" id="ytAnalyzeBtn">Analyze full song</button>
+        </div>
+      </details>
     </div>
 
     <div class="panel">
@@ -517,7 +527,7 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
 
   <footer>
     <p>Chords are estimated by signal analysis and can be wrong. Your audio stays on your device.</p>
-    <p class="credit">ChordSathi <span class="ver">v1.10.0</span> · App design by <b>Tanmay Halder</b></p>
+    <p class="credit">ChordSathi <span class="ver">v1.11.0</span> · App design by <b>Tanmay Halder</b></p>
   </footer>
 </div>
 
@@ -1579,7 +1589,10 @@ function clearYouTube(){
   ytVideoId=''; ytVideoTitle=''; ytVideoUrl='';
   $('ytStage').classList.add('hidden');
   $('ytClearBtn').classList.add('hidden');
+  $('ytKeyBadge').classList.add('hidden');
+  $('ytBpmBadge').classList.add('hidden');
   $('ytTitle').textContent='';
+  ytAnalyzed=false;
   setYtMsg('',false);
   updateYtStatus();
   syncLiveSourceButtons();
@@ -1596,6 +1609,9 @@ async function loadYouTubeVideo(){
   if(!sameVideo&&live&&live.kind==='current') stopLive();
   if(!sameVideo){
     liveLog=[]; renderLiveHist();
+    ytAnalyzed=false;
+    $('ytKeyBadge').classList.add('hidden');
+    $('ytBpmBadge').classList.add('hidden');
     liveLastChord=null; $('liveChord').textContent='–'; $('liveDiagram').innerHTML='';
     $('liveNotes').textContent=canTabCapture()?'Click “Listen to this video” and share this tab with audio':'Play the video on another device and tap “Listen with mic”';
   }
@@ -1673,6 +1689,51 @@ async function loadYouTubeVideo(){
   });
 }
 
+let ytAnalyzed=false;
+try{ $('ytBackendUrl').value=localStorage.getItem('cs-yt-backend')||''; }catch(_){}
+$('ytBackendUrl').addEventListener('change',()=>{ try{ localStorage.setItem('cs-yt-backend',$('ytBackendUrl').value.trim()); }catch(_){} });
+
+async function analyzeYouTubeWithBackend(){
+  const rawBase=$('ytBackendUrl').value.trim().replace(/\/+$/,'');
+  if(!rawBase){ setYtMsg('Enter your youtube-backend server URL first (for example http://localhost:8000).',true); return; }
+  if(!/^https?:\/\//i.test(rawBase)){ setYtMsg('Server URL must start with http:// or https://.',true); return; }
+  const urlInput=$('ytUrl').value.trim()||ytVideoUrl;
+  if(!parseYouTubeUrl(urlInput)){ setYtMsg('Paste a valid YouTube link above first.',true); return; }
+  try{ localStorage.setItem('cs-yt-backend',rawBase); }catch(_){}
+  const btn=$('ytAnalyzeBtn');
+  btn.disabled=true; btn.textContent='Analyzing…';
+  setYtMsg('Downloading & analyzing full song chords… this can take 10–30 seconds.',false);
+  try{
+    const res=await fetch(rawBase+'/analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:urlInput,simple:$('liveSimple').checked,sensitivity:$('liveSens').value/100})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.detail||('Server returned '+res.status));
+    if(!ytVideoId||ytVideoId!==data.id){ $('ytUrl').value=data.url||urlInput; await loadYouTubeVideo(); }
+    ytVideoTitle=data.title||ytVideoTitle;
+    $('ytTitle').textContent=ytVideoTitle;
+    if(data.key&&data.key.label){ $('ytKeyBadge').textContent='Key of '+data.key.label; $('ytKeyBadge').classList.remove('hidden'); }
+    if(data.bpm){ $('ytBpmBadge').textContent=Math.round(data.bpm)+' BPM'; $('ytBpmBadge').classList.remove('hidden'); }
+    liveLog=(data.segments||[]).filter(s=>s.root>=0).map(s=>({t:s.start,root:s.root,q:s.q,isYtTime:true}));
+    ytAnalyzed=true; ytActiveIdx=-1;
+    renderLiveHist();
+    if(liveLog.length){
+      liveLastChord={root:liveLog[0].root,q:liveLog[0].q};
+      refreshLiveDisplay();
+      setYtMsg(`Loaded ${liveLog.length} synced chords! Press Play on the video — chords follow automatically.`,false);
+    } else {
+      setYtMsg('Analysis finished, but no clear chords were detected.',true);
+    }
+  }catch(e){
+    setYtMsg('Backend error: '+(e.message||String(e)),true);
+  }finally{
+    btn.disabled=false; btn.textContent='Analyze full song';
+  }
+}
+$('ytAnalyzeBtn').onclick=analyzeYouTubeWithBackend;
+
 function syncYtHighlight(){
   if(!ytReady||!ytPlayer) return;
   updateYtStatus();
@@ -1685,7 +1746,18 @@ function syncYtHighlight(){
   if(active!==ytActiveIdx){
     const h=$('liveHist');
     h.querySelectorAll('.live-chip.active').forEach(el=>el.classList.remove('active'));
-    if(active>=0&&h.children[active]) h.children[active].classList.add('active');
+    if(active>=0&&h.children[active]){
+      h.children[active].classList.add('active');
+      if(ytAnalyzed&&!live){
+        const entry=liveLog[active], simple=$('liveSimple').checked;
+        liveLastChord={root:entry.root,q:entry.q};
+        $('liveChord').textContent=liveLabel(liveLastChord,simple);
+        $('liveNotes').textContent=liveNotesText(liveLastChord);
+        $('liveDiagram').innerHTML=liveDiagramHTML(liveLastChord,simple);
+        const chip=h.children[active], top=chip.offsetTop-h.offsetTop;
+        if(top<h.scrollTop||top>h.scrollTop+h.clientHeight-50) h.scrollTop=top-h.clientHeight/2;
+      }
+    }
     ytActiveIdx=active;
   }
 }

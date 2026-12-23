@@ -11,6 +11,8 @@ A free chord finder that runs entirely in the browser. Nothing is uploaded.
 - Practice tools: speed 0.5×–1.25×, A–B loop between chords, ±5s skip, and keyboard shortcuts (Space, ←, →)
 - Export the chord sheet as a `.txt` file
 - **Live / YouTube mode**: paste any YouTube link (watch, youtu.be, Music, Shorts, Live) to embed and play the video inside ChordSathi, then detect chords in real time from this tab, another tab (Chrome or Edge on a computer), or the mic. Chord timestamps sync to the YouTube video — tap any logged chord to jump straight back to that moment, adjust transpose/capo/response live, and copy or export the chord sheet as `.txt`.
+  - For **zero tab-share popups**, see the companion Chrome/Edge side-panel extension in [`../youtube-extension/`](../youtube-extension/).
+  - For **Chordify-style full-song pre-analysis** (including phones), see the optional Python `yt-dlp` server in [`../youtube-backend/`](../youtube-backend/).
 
 ## Accuracy engine
 - **Tuning estimation:** finds the song's reference pitch (for example A=432 or A=452), so off-tuned recordings still map to the right notes.
