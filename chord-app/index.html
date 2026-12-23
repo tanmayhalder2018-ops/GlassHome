@@ -1727,7 +1727,16 @@ async function analyzeYouTubeWithBackend(){
       setYtMsg('Analysis finished, but no clear chords were detected.',true);
     }
   }catch(e){
-    setYtMsg('Backend error: '+(e.message||String(e)),true);
+    const msg=e&&e.message||String(e);
+    const isNetwork=/failed to fetch|networkerror|load failed/i.test(msg);
+    if(isNetwork){
+      const mixed=location.protocol==='https:'&&/^http:\/\//i.test(rawBase)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawBase);
+      setYtMsg(mixed
+        ?'Browser blocked plain http:// from this HTTPS site. Host youtube-backend on HTTPS (e.g. Render/Railway) — or use “Listen to this video” / “Listen with mic” without a server.'
+        :'Could not reach '+rawBase+'. Make sure the youtube-backend server is running (check '+rawBase+'/health in a new tab). No server? Leave this empty and use “Listen to this video” or “Listen with mic”.',true);
+    } else {
+      setYtMsg('Backend error: '+msg,true);
+    }
   }finally{
     btn.disabled=false; btn.textContent='Analyze full song';
   }

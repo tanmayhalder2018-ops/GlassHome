@@ -36,6 +36,14 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
+
+@app.middleware('http')
+async def add_private_network_header(request, call_next):
+    response = await call_next(request)
+    if request.headers.get('access-control-request-private-network') == 'true':
+        response.headers['Access-Control-Allow-Private-Network'] = 'true'
+    return response
+
 _cache: OrderedDict[tuple[str, bool, int], dict[str, Any]] = OrderedDict()
 _ID_RE = re.compile(r'^[a-zA-Z0-9_-]{11}$')
 
