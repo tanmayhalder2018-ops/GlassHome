@@ -1,0 +1,19 @@
+{
+  "appId": "in.tmusiclab.rzams",
+  "appName": "RZAMS Pro",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0a0a0a"
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "backgroundColor": "#0a0a0a",
+      "style": "DARK",
+      "overlaysWebView": false
+    }
+  }
+}

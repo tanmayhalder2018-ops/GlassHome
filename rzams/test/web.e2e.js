@@ -23,7 +23,7 @@ async function run(label, ctxOpts) {
   await context.clock.setFixedTime(FIXED_NOW); // browser uses the same fixed day as the backend
   await context.exposeFunction('__gasApi', (body) => { const b = JSON.parse(body); return JSON.stringify(env.api(b.action, b.data, b.token)); });
   await context.addInitScript(() => {
-    window.__RZAMS_TRANSPORT__ = (body) => window.__gasApi(JSON.stringify(body)).then((t) => new Promise((r) => setTimeout(() => r(JSON.parse(t)), Number(localStorage.getItem('__test_delay') || 40))));
+    window.__RZAMS_TRANSPORT__ = (body) => (localStorage.getItem('__test_offline') ? Promise.reject(new Error('offline')) : window.__gasApi(JSON.stringify(body))).then((t) => new Promise((r) => setTimeout(() => r(JSON.parse(t)), Number(localStorage.getItem('__test_delay') || 40))));
     window.__opened = []; window.open = (u) => { window.__opened.push(String(u)); return null; };
   });
   await context.route('**/*', (route) => {
@@ -228,6 +228,32 @@ async function run(label, ctxOpts) {
   await page.keyboard.press('Escape');
   step('class dates shown on the profile, printed on the invoice (reprint) and in the WhatsApp message');
 
+  // ---- offline: entries are saved on the device and sent when the connection is back
+  await go('Classes');
+  await page.evaluate(() => localStorage.setItem('__test_offline', '1'));
+  const logBefore = env.sheets['Class Log'].rows.length, payBefore = env.sheets['Payments'].rows.length;
+  await page.getByTestId('cls-row').filter({ hasText: 'Bikram Test' }).getByRole('checkbox').check();
+  await page.getByTestId('cls-bulk-add').click();
+  await toast(/added for 1 student\(s\)/);
+  assert.equal(await page.getByTestId('cls-row').filter({ hasText: 'Bikram Test' }).locator('[data-pending]').count(), 1, 'chip shown at once, marked as waiting');
+  await page.getByTestId('sync-pill').waitFor();
+  await go('Payments');
+  await page.getByTestId('pay-new').click();
+  await page.getByTestId('pay-student').selectOption({ label: 'Bikram Test (STU002)' });
+  await page.waitForFunction(() => document.querySelector('[data-testid=pay-amount]')?.value !== '');
+  await page.getByTestId('pay-amount').fill('300');
+  await page.getByTestId('save-payment').click();
+  await toast(/payment saved on this device/);
+  assert.match(await page.getByTestId('sync-pill').textContent(), /2 to sync/);
+  assert.equal(env.sheets['Class Log'].rows.length, logBefore, 'nothing reached the sheet while offline');
+  assert.equal(env.sheets['Payments'].rows.length, payBefore);
+  await page.evaluate(() => { localStorage.removeItem('__test_offline'); window.dispatchEvent(new Event('online')); });
+  await page.getByTestId('sync-pill').waitFor({ state: 'detached', timeout: 15000 });
+  assert.equal(env.sheets['Class Log'].rows.length, logBefore + 1, 'class date synced');
+  assert.equal(env.sheets['Payments'].rows.length, payBefore + 1, 'payment synced once');
+  assert.ok(env.sheets['Payments'].rows.some((r) => r[2] === 'STU002' && Number(r[5]) === 300), 'payment row in the sheet');
+  step('offline: class date + payment saved on the device ("2 to sync"), sent to the sheet once when back online');
+
   // ---- reminders
   await go('Reminders');
   await page.getByRole('tab', { name: /All dues/ }).click();
@@ -254,8 +280,8 @@ async function run(label, ctxOpts) {
   await modal().getByLabel('Description').fill('Guitar strings');
   await modal().getByRole('button', { name: 'Save' }).click();
   await toast(/Expense added/);
-  assert.match(await page.locator('main').textContent(), /Net collection₹200/);
-  step('teachers: added; expenses: ₹300 added, net collection this month = ₹500 − ₹300 = ₹200');
+  assert.match(await page.locator('main').textContent(), /Net collection₹500/); // ₹500 + ₹300 (offline payment) − ₹300 expense
+  step('teachers: added; expenses: ₹300 added, net collection this month = ₹800 − ₹300 = ₹500');
 
   // ---- reports
   await go('Reports');

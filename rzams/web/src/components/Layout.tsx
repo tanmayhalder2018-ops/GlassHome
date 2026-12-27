@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, Loader2, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
+import { BarChart3, Bell, CloudOff, CloudUpload, Loader2, RotateCw, Trash2, TriangleAlert, BookOpen, CalendarCheck, CalendarDays, ChevronDown, FileText, GraduationCap, Home, LayoutGrid, LogOut, Mic2, Moon, Receipt, Settings, Sun, Users, Wallet, X } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { cx } from '../lib/format';
-import { Avatar, Backdrop, IconButton } from './ui';
+import { Avatar, Backdrop, Button, IconButton, Modal, useUi } from './ui';
 
 // Jio-style navigation in the Rhythm Zone colours: black bar + yellow active pill on
 // desktop, bottom tab bar + "More" sheet with colourful tiles on phones.
@@ -50,7 +50,14 @@ function useScrollLock(on: boolean) {
 }
 
 export default function Layout() {
-  const { user, logout, isAdmin, data, refreshing, error } = useApp();
+  const { user, logout: doLogout, isAdmin, data, refreshing, error, outbox, online, syncing, syncNow, discardOutbox } = useApp();
+  const { confirm } = useUi();
+  const [syncOpen, setSyncOpen] = useState(false);
+  const pendingCount = outbox.filter((i) => i.status === 'pending').length, failedCount = outbox.length - pendingCount;
+  const logout = async () => {
+    if (outbox.length && !(await confirm({ title: 'Log out with unsynced entries?', text: `${outbox.length} entr${outbox.length === 1 ? 'y is' : 'ies are'} saved on this device but not in the Google Sheet yet. They stay on this device and are sent after you log in again here.`, confirmLabel: 'Log out anyway' }))) return;
+    doLogout();
+  };
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -101,6 +108,12 @@ export default function Layout() {
           </nav>
           <div className="ml-auto flex items-center gap-1">
             {refreshing && <span className="mr-1 flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-semibold text-white/80" data-testid="refreshing"><Loader2 className="size-3.5 animate-spin" />Updating…</span>}
+            {(outbox.length > 0 || !online) && (
+              <button onClick={() => setSyncOpen(true)} data-testid="sync-pill" className={cx('mr-1 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold', failedCount ? 'bg-red-500/25 text-red-100' : 'bg-brand-500/20 text-brand-400')}>
+                {failedCount ? <TriangleAlert className="size-3.5" /> : !online ? <CloudOff className="size-3.5" /> : syncing ? <Loader2 className="size-3.5 animate-spin" /> : <CloudUpload className="size-3.5" />}
+                {failedCount ? `${failedCount} failed` : pendingCount ? `${pendingCount} to sync` : 'Offline'}
+              </button>
+            )}
             {!refreshing && error && <span className="mr-1 hidden rounded-full bg-red-500/20 px-2.5 py-1 text-[11.5px] font-semibold text-red-200 sm:inline" title={error}>Offline – showing saved data</span>}
             <IconButton label={dark ? 'Light theme' : 'Dark theme'} onClick={toggle} className="text-white/80 hover:bg-white/10 hover:text-white">{dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}</IconButton>
             <div className="ml-1 hidden items-center gap-2.5 sm:flex">
@@ -128,6 +141,23 @@ export default function Layout() {
           </button>
         </div>
       </nav>
+
+      {/* ---------- entries saved on this device ---------- */}
+      <Modal open={syncOpen} onClose={() => setSyncOpen(false)} title="Saved on this device" description={online ? 'These are sent to the Google Sheet in the background.' : 'You are offline. Entries are sent when the connection is back.'}
+        footer={<><Button onClick={() => setSyncOpen(false)}>Close</Button><Button variant="primary" icon={<RotateCw className="size-4" />} loading={syncing} disabled={!online || !pendingCount} onClick={() => syncNow()}>Sync now</Button></>}>
+        {!outbox.length ? <p className="text-[13.5px] muted">Everything is in the Google Sheet.</p> : (
+          <ul className="divide-y divide-[var(--border)]" data-testid="sync-list">{outbox.map((i) => (
+            <li key={i.id} className="flex items-start gap-3 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold">{i.label}</span>
+                <span className="block text-[12px] faint">{new Date(i.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                {i.status === 'failed' && <span className="mt-1 block text-[12.5px] text-red-600">Not saved: {i.error}</span>}
+              </span>
+              {i.status === 'failed'
+                ? <Button size="sm" variant="ghost" className="text-red-600" icon={<Trash2 className="size-3.5" />} onClick={async () => { if (await confirm({ title: 'Discard this entry?', text: i.label, confirmLabel: 'Discard', danger: true })) discardOutbox(i.id); }}>Discard</Button>
+                : <span className="rounded-full bg-[var(--panel)] px-2 py-0.5 text-[11.5px] font-semibold muted">Waiting</span>}
+            </li>))}</ul>)}
+      </Modal>
 
       {/* ---------- phone: "More" sheet with colourful tiles ---------- */}
       {sheet && (

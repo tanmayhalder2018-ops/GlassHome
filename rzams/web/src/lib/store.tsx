@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError, getToken, setAuthLostHandler, setToken } from './api';
 import type { ApiResult, AppData, CollectionName, User } from './types';
+import { loadOutbox, newId, overlayOutbox, saveOutbox, tempClassRows, type OutboxItem } from './outbox';
 
 const KEYS: Record<CollectionName, (x: any) => string> = {
   students: (x) => x.id, courses: (x) => x.id, batches: (x) => x.id, teachers: (x) => x.id, classes: (x) => x.id,
@@ -39,8 +40,14 @@ interface Ctx {
   logout: () => void;
   reload: () => Promise<void>;
   /** call an API action and merge its delta into the store */
-  mutate: <T extends ApiResult = ApiResult>(action: string, payload?: unknown, opts?: { retries?: number }) => Promise<T>;
+  mutate: <T extends ApiResult = ApiResult>(action: string, payload?: unknown, opts?: { retries?: number; offline?: string }) => Promise<T>;
   isAdmin: boolean;
+  /** entries saved on this device that are waiting for (or failed) the server */
+  outbox: OutboxItem[];
+  online: boolean;
+  syncing: boolean;
+  syncNow: () => void;
+  discardOutbox: (id: string) => void;
 }
 
 const DataCtx = createContext<Ctx | null>(null);
@@ -57,13 +64,20 @@ function writeSnapshot(d: AppData | null) {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const snap = getToken() ? readSnapshot() : null;
-  const [data, setData] = useState<AppData | null>(snap);
+  const [data, setData] = useState<AppData | null>(() => (snap ? overlayOutbox(snap, loadOutbox()) : null));
   const [user, setUser] = useState<User | null>(snap?.user ?? null);
   const [loading, setLoading] = useState<boolean>(!!getToken() && !snap);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [outbox, setOutboxState] = useState<OutboxItem[]>(loadOutbox);
+  const [online, setOnline] = useState(() => navigator.onLine !== false);
+  const [syncing, setSyncing] = useState(false);
   const dataRef = useRef<AppData | null>(null);
   dataRef.current = data;
+  const userRef = useRef<User | null>(user);
+  userRef.current = user;
+  const outboxRef = useRef<OutboxItem[]>(outbox);
+  const setOutbox = useCallback((fn: (o: OutboxItem[]) => OutboxItem[]) => { const next = fn(outboxRef.current); outboxRef.current = next; saveOutbox(next); setOutboxState(next); }, []);
 
   const logout = useCallback(() => {
     const t = getToken();
@@ -77,7 +91,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setError(''); setRefreshing(true);
     try {
       const d = await api<AppData>('app.bootstrap', {}, { retries: 1 });
-      setData(d); setUser(d.user);
+      setData(overlayOutbox(d, outboxRef.current)); setUser(d.user); // keep entries not yet synced on screen
     } catch (e) {
       if (!(e instanceof ApiError && e.code === 'AUTH')) setError((e as Error).message);
     } finally { setLoading(false); setRefreshing(false); }
@@ -98,13 +112,105 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await reload();
   }, [reload]);
 
-  const mutate = useCallback(async <T extends ApiResult = ApiResult>(action: string, payload: unknown = {}, opts?: { retries?: number }) => {
-    const r = await api<T>(action, payload, opts);
-    setData((d) => (d ? applyResult(d, r) : d));
-    return r;
-  }, []);
+  // ---------- background sync of the outbox ----------
+  const syncingRef = useRef(false);
+  const syncNow = useCallback(async () => {
+    if (syncingRef.current || !getToken()) return;
+    syncingRef.current = true; setSyncing(true);
+    try {
+      for (;;) {
+        const item = outboxRef.current.find((i) => i.status === 'pending');
+        if (!item) break;
+        try {
+          const r = await api<ApiResult>(item.action, item.payload);
+          const tempIds = (item.temp || []).map((t) => t.id);
+          setData((d) => (d ? applyResult(applyResult(d, { removed: { classlog: tempIds } }), r) : d));
+          setOutbox((o) => o.filter((i) => i.id !== item.id));
+        } catch (e) {
+          const err = e as ApiError;
+          if (err.code === 'NETWORK' || err.code === 'AUTH' || err.code === 'SETUP') break; // try again later
+          if (item.action === 'classes.removeDate' && /not found/i.test(err.message)) { setOutbox((o) => o.filter((i) => i.id !== item.id)); continue; }
+          setOutbox((o) => o.map((i) => (i.id === item.id ? { ...i, status: 'failed', error: err.message } : i)));
+          const tempIds = (item.temp || []).map((t) => t.id);
+          if (tempIds.length) setData((d) => (d ? applyResult(d, { removed: { classlog: tempIds } }) : d));
+        }
+      }
+    } finally { syncingRef.current = false; setSyncing(false); }
+  }, [setOutbox]);
 
-  const value = useMemo<Ctx>(() => ({ user, data, loading, refreshing, error, login, logout, reload, mutate, isAdmin: user?.role === 'Admin' }), [user, data, loading, refreshing, error, login, logout, reload, mutate]);
+  useEffect(() => {
+    const on = () => { setOnline(true); syncNow(); }, off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, [syncNow]);
+  useEffect(() => { if (user) syncNow(); }, [user, syncNow]);
+  useEffect(() => {
+    if (!outbox.some((i) => i.status === 'pending')) return;
+    const t = setInterval(syncNow, 20000);
+    return () => clearInterval(t);
+  }, [outbox, syncNow]);
+
+  const enqueue = useCallback((action: OutboxItem['action'], payload: Record<string, unknown>, label: string, temp?: OutboxItem['temp']) => {
+    const item: OutboxItem = { id: newId(), action, payload, label, createdAt: new Date().toISOString(), status: 'pending', temp };
+    setOutbox((o) => [...o, item]);
+    setTimeout(syncNow, 0);
+    return item;
+  }, [setOutbox, syncNow]);
+
+  const discardOutbox = useCallback((id: string) => {
+    const item = outboxRef.current.find((i) => i.id === id);
+    setOutbox((o) => o.filter((i) => i.id !== id));
+    const tempIds = (item?.temp || []).map((t) => t.id);
+    if (tempIds.length) setData((d) => (d ? applyResult(d, { removed: { classlog: tempIds } }) : d));
+  }, [setOutbox]);
+
+  const mutate = useCallback(async <T extends ApiResult = ApiResult>(action: string, payload: unknown = {}, opts?: { retries?: number; offline?: string }) => {
+    const p = (payload || {}) as Record<string, unknown>;
+    const d0 = dataRef.current;
+    // class dates: saved on the device at once, sent in the background
+    if (action === 'classes.addDates' && d0) {
+      const id = newId(), temp = tempClassRows(d0, id, p, userRef.current?.username || '');
+      const pairs = Array.isArray(p.studentIds) ? (p.studentIds as unknown[]).length : ((p.dates as unknown[]) || []).length;
+      if (temp.length) {
+        const item: OutboxItem = { id, action, payload: p, label: opts?.offline || `${temp.length} class date(s)`, createdAt: new Date().toISOString(), status: 'pending', temp };
+        setOutbox((o) => [...o, item]); setTimeout(syncNow, 0);
+        setData((d) => (d ? applyResult(d, { delta: { classlog: temp } }) : d));
+      }
+      return { added: temp.length, skipped: pairs - temp.length, queued: true, delta: {} } as unknown as T;
+    }
+    if (action === 'classes.removeDate' && d0) {
+      const cid = String(p.id);
+      if (cid.startsWith('tmp-')) {
+        // not sent yet: take it out of the waiting entry instead
+        const owner = outboxRef.current.find((i) => (i.temp || []).some((t) => t.id === cid));
+        if (owner) {
+          const row = owner.temp!.find((t) => t.id === cid)!;
+          const rest = owner.temp!.filter((t) => t.id !== cid);
+          const pl = { ...owner.payload };
+          if (Array.isArray(pl.studentIds)) pl.studentIds = (pl.studentIds as string[]).filter((x) => x !== row.studentId);
+          else pl.dates = ((pl.dates as string[]) || []).filter((x) => x !== row.date);
+          setOutbox((o) => (rest.length ? o.map((i) => (i.id === owner.id ? { ...i, payload: pl, temp: rest } : i)) : o.filter((i) => i.id !== owner.id)));
+        }
+      } else enqueue('classes.removeDate', { id: cid }, opts?.offline || 'Remove class date');
+      setData((d) => (d ? applyResult(d, { removed: { classlog: [cid] } }) : d));
+      return { removed: { classlog: [cid] }, queued: true } as unknown as T;
+    }
+    try {
+      const r = await api<T>(action, payload, opts);
+      setData((d) => (d ? applyResult(d, r) : d));
+      return r;
+    } catch (e) {
+      // payments: if the phone is offline, keep it on the device and send it when the connection is back
+      if (action === 'payments.record' && e instanceof ApiError && e.code === 'NETWORK' && p.requestId) {
+        enqueue('payments.record', p, opts?.offline || 'Payment');
+        return { queued: true } as unknown as T;
+      }
+      throw e;
+    }
+  }, [enqueue, setOutbox, syncNow]);
+
+  const value = useMemo<Ctx>(() => ({ user, data, loading, refreshing, error, login, logout, reload, mutate, isAdmin: user?.role === 'Admin', outbox, online, syncing, syncNow, discardOutbox }),
+    [user, data, loading, refreshing, error, login, logout, reload, mutate, outbox, online, syncing, syncNow, discardOutbox]);
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>;
 }
 

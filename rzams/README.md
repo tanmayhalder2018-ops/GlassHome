@@ -166,6 +166,34 @@ reason) – the fee ledger is reversed and the invoice is marked VOID; nothing i
   background ("Updating…"); the copy is removed on log out or when the session ends.
 * After login all pages are fetched in the background, so moving between pages does not wait.
 
+## Android app (APK)
+
+`web/android/` is a Capacitor 8 project that packs the same admin app into an Android app
+(`in.tmusiclab.rzams`, "RZAMS Pro"). The app's files are inside the APK, so it opens without loading a
+website and talks straight to the Apps Script web app (no Netlify login inside the app).
+
+* **Offline save:** class dates are saved on the phone at once and sent in the background; a payment
+  made without internet is kept on the phone and sent (and gets its invoice number) when the
+  connection is back. Both are safe to resend (duplicates are skipped / request id), so nothing is
+  saved twice. The top bar shows "n to sync", "Offline" or "n failed" (tap for the list, retry/discard).
+* In the app, PDFs and CSV files open the phone's share sheet (WhatsApp, Drive, Files, Print) and
+  WhatsApp links open the WhatsApp app.
+
+Build (needs JDK 21 and the Android SDK, platform 36):
+
+```bash
+cd rzams/web
+VITE_API_URL=https://script.google.com/macros/s/…/exec npm run build
+npx cap sync android
+cd android
+export RZAMS_KEYSTORE=/path/rzams-release.jks RZAMS_KEYSTORE_PASSWORD=…   # never commit these
+./gradlew assembleRelease        # app/build/outputs/apk/release/app-release.apk
+```
+
+**Keep the signing key** (`rzams-release.jks` and its password) safe and private: every update must be
+signed with the same key, otherwise Android refuses to install it over the existing app. Raise
+`versionCode` in `android/app/build.gradle` for each new APK.
+
 ## 6. Security checklist
 
 - [x] No password in code or in the repository; `APP_PASSWORD` only bootstraps the first admin.

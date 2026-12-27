@@ -25,7 +25,9 @@ export function setAuthLostHandler(fn: () => void) { onAuthLost = fn; }
 
 async function send(action: string, data: unknown): Promise<unknown> {
   const body = { action, token: getToken(), data };
-  if (window.__RZAMS_TRANSPORT__) return window.__RZAMS_TRANSPORT__(body);
+  if (window.__RZAMS_TRANSPORT__) {
+    try { return await window.__RZAMS_TRANSPORT__(body); } catch { throw new ApiError('Could not reach the server. Check your internet connection and try again.', 'NETWORK'); }
+  }
   const url = getApiUrl();
   if (!url) throw new ApiError('The server address is not set. Add it on the login screen.', 'SETUP');
   let res: Response;

@@ -6,7 +6,7 @@ import type { Payment, Pending, Student } from '../lib/types';
 import { cleanPhone, cx, fillTemplate, fmtDate, fmtPhone, monthIndex, monthLabel, rupees } from '../lib/format';
 import { courseName, feeDueDate, lastBilledMonth } from '../lib/derive';
 import { buildInvoicePdf, classDateList, invoiceFileName } from '../lib/invoice';
-import { downloadBlob, openWhatsApp, printBlob, shareFile, waNumber } from '../lib/share';
+import { downloadBlob, isNative, openWhatsApp, printBlob, shareFile, waNumber } from '../lib/share';
 import { Badge, Button, Field, Input, Modal, Select, Textarea, useUi } from './ui';
 
 // ---------------- months a student can pay for (same rule as the server) ----------------
@@ -87,7 +87,8 @@ export function PaymentForm({ open, onClose, studentId, onRecorded }: { open: bo
     if (date > data.meta.today) return setError('Payment date cannot be in the future.');
     setBusy(true);
     try {
-      const r = await mutate<{ payment: Payment; duplicate: boolean }>('payments.record', { studentId: sid, months: selected.map((m) => m.month), amount: paid, method, date, reference, notes, requestId: requestId.current }, { retries: 2 });
+      const r = await mutate<{ payment: Payment; duplicate: boolean; queued?: boolean }>('payments.record', { studentId: sid, months: selected.map((m) => m.month), amount: paid, method, date, reference, notes, requestId: requestId.current }, { retries: 2, offline: `Payment · ${student.name} · ₹${paid.toLocaleString('en-IN')}` });
+      if (r.queued) { toast('No internet: payment saved on this device. It is sent to the Sheet (and gets its invoice) when the connection is back.', 'info'); onClose(); return; }
       toast(r.duplicate ? `Already recorded as ${r.payment.invoiceNo}` : `Payment recorded · ${r.payment.invoiceNo}`);
       onRecorded(r.payment);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -165,7 +166,7 @@ export function InvoiceDialog({ payment, onClose }: { payment: Payment | null; o
   const student = data.students.find((s) => s.id === p.studentId);
   const batch = student ? data.batches.find((b) => b.id === student.batchId) : undefined;
   const number = waNumber(student?.whatsapp, student?.phone);
-  const canShareFiles = typeof navigator !== 'undefined' && !!(navigator as Navigator & { canShare?: unknown }).canShare;
+  const canShareFiles = isNative() || (typeof navigator !== 'undefined' && !!(navigator as Navigator & { canShare?: unknown }).canShare);
   const billedMonths = (p.allocation && p.allocation.length ? p.allocation.map((a) => a.month) : String(p.months || '').split(',').map((x) => x.trim())).filter(Boolean);
   const classDates = billedMonths.map((m) => ({ month: m, dates: data.classlog.filter((c) => c.studentId === p.studentId && c.month === m).map((c) => c.date).sort() }));
   const classLines = classDates.filter((c) => c.dates.length).map((c) => `Classes (${c.month}): ${classDateList(c.dates)}`).join('\n');

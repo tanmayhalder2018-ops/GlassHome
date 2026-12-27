@@ -25,7 +25,7 @@ export default function Classes() {
   const addBulk = async () => {
     if (!sel.size) { toast('Tick the students who had class.', 'error'); return; }
     setBusy(true);
-    try { const r = await mutate<{ added: number; skipped: number }>('classes.addDates', { studentIds: Array.from(sel), date: bulkDate }); toast(`${fmtDate(bulkDate, { day: 'numeric', month: 'short' })} added for ${r.added} student(s)${r.skipped ? ` · ${r.skipped} already had it` : ''}`); setSel(new Set()); }
+    try { const r = await mutate<{ added: number; skipped: number }>('classes.addDates', { studentIds: Array.from(sel), date: bulkDate }, { offline: `Class ${fmtDate(bulkDate, { day: 'numeric', month: 'short' })} · ${sel.size} student(s)` }); toast(`${fmtDate(bulkDate, { day: 'numeric', month: 'short' })} added for ${r.added} student(s)${r.skipped ? ` · ${r.skipped} already had it` : ''}`); setSel(new Set()); }
     catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
   };
   const remove = async (id: string, label: string) => {
@@ -60,7 +60,7 @@ export default function Classes() {
                 <Link to={`/students/${s.id}`} className="flex min-w-[180px] flex-1 items-center gap-3"><Avatar name={s.name} src={s.photo} size={32} /><span className="min-w-0"><span className="block truncate text-[13.5px] font-medium">{s.name}</span><span className="block text-[12px] faint">{s.id}</span></span></Link>
                 <div className="flex flex-[3] flex-wrap items-center gap-1.5">
                   {dates.map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] py-0.5 pl-2.5 pr-1 text-[12.5px]" title={c.note || undefined}>
+                    <span key={c.id} data-pending={c.id.startsWith('tmp-') || undefined} className={cx('inline-flex items-center gap-1 rounded-full border bg-[var(--surface-2)] py-0.5 pl-2.5 pr-1 text-[12.5px]', c.id.startsWith('tmp-') ? 'border-dashed border-brand-500' : 'border-[var(--border)]')} title={c.id.startsWith('tmp-') ? 'Saved on this device, sending to the Sheet…' : c.note || undefined}>
                       {fmtDate(c.date, { day: 'numeric', month: 'short' })}
                       <button aria-label={`Remove ${c.date}`} className="rounded-full p-0.5 faint hover:bg-[var(--border)] hover:text-[var(--text)]" onClick={() => remove(c.id, `${s.name} · ${fmtDate(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}`)}><X className="size-3" /></button>
                     </span>))}
@@ -88,7 +88,7 @@ export function AddDates({ student, month, onClose }: { student: Student | null;
     const list = dates.length ? dates : date ? [date] : [];
     if (!list.length) { setErr('Pick a date.'); return; }
     setBusy(true); setErr('');
-    try { const r = await mutate<{ added: number; skipped: number }>('classes.addDates', { studentId: student.id, dates: list, note }); toast(`${r.added} class date(s) added for ${student.name}${r.skipped ? ` · ${r.skipped} already there` : ''}`); onClose(); }
+    try { const r = await mutate<{ added: number; skipped: number }>('classes.addDates', { studentId: student.id, dates: list, note }, { offline: `Class dates · ${student.name}` }); toast(`${r.added} class date(s) added for ${student.name}${r.skipped ? ` · ${r.skipped} already there` : ''}`); onClose(); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (

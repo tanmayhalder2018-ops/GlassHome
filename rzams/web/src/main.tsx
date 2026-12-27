@@ -6,6 +6,18 @@ import { DataProvider, useApp } from './lib/store';
 import { ErrorState, Spinner, UiProvider } from './components/ui';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import { isNative } from './lib/share';
+
+// Android app: black status bar, and the phone's Back button goes back instead of closing the app.
+if (isNative()) {
+  import('@capacitor/status-bar').then(({ StatusBar, Style }) => { StatusBar.setStyle({ style: Style.Dark }).catch(() => {}); StatusBar.setBackgroundColor({ color: '#0a0a0a' }).catch(() => {}); }).catch(() => {});
+  import('@capacitor/app').then(({ App }) => {
+    App.addListener('backButton', ({ canGoBack }) => {
+      const dialog = document.querySelector('[role=dialog] button[aria-label=Close], [role=dialog] button[aria-label="Close menu"]') as HTMLButtonElement | null;
+      if (dialog) dialog.click(); else if (canGoBack) window.history.back(); else App.exitApp();
+    });
+  }).catch(() => {});
+}
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Students = lazy(() => import('./pages/Students'));
