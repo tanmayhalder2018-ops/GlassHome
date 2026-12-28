@@ -338,6 +338,18 @@ async function run(label, ctxOpts) {
   if (mobile) await page.getByRole('button', { name: 'Close menu' }).click(); else await page.locator('[data-testid=more-btn]:visible').click();
   step('settings saved; staff user created; staff login has no Expenses or admin settings');
 
+  // ---- Android app: content stays clear of the status bar and the navigation bar
+  if (mobile) {
+    await page.evaluate(() => { document.documentElement.style.setProperty('--safe-area-inset-top', '32px'); document.documentElement.style.setProperty('--safe-area-inset-bottom', '24px'); });
+    const headerPad = await page.locator('header').first().evaluate((e) => getComputedStyle(e).paddingTop);
+    const tabPad = await page.getByTestId('tabbar').evaluate((e) => getComputedStyle(e).paddingBottom);
+    assert.equal(headerPad, '32px', 'top bar starts below the status bar');
+    assert.equal(tabPad, '24px', 'tab bar sits above the navigation bar');
+    await shot('6-safe-area');
+    await page.evaluate(() => { document.documentElement.style.removeProperty('--safe-area-inset-top'); document.documentElement.style.removeProperty('--safe-area-inset-bottom'); });
+    step('Android app: top bar below the status bar, tab bar above the navigation bar');
+  }
+
   // ---- invoice theme: plain page, nothing moving behind the content
   if (mobile) {
     assert.equal(await page.locator('.backdrop-blob').count(), 0, 'no glow layer');

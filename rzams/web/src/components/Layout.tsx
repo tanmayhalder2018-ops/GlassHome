@@ -80,7 +80,7 @@ export default function Layout() {
     <div className="min-h-full">
       <Backdrop />
       {/* ---------- top bar (dark frosted glass) ---------- */}
-      <header className="no-print sticky top-0 z-30 border-b-[3px] border-brand-500 bg-[var(--ink)] text-white">
+      <header className="no-print sticky top-0 z-30 border-b-[3px] border-brand-500 bg-[var(--ink)] pt-[var(--sat)] text-white">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-4 sm:px-6 lg:px-8">
           <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
             <img src={logo} alt="" className="size-9 rounded-xl object-cover ring-1 ring-white/10" />
@@ -125,10 +125,10 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="print-area mx-auto w-full max-w-[1400px] px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-10"><div key={loc.pathname} className="anim-page"><Outlet /></div></main>
+      <main className="print-area mx-auto w-full max-w-[1400px] px-4 pb-[calc(7rem+var(--sab))] pt-6 sm:px-6 lg:px-8 lg:pb-10"><div key={loc.pathname} className="anim-page"><Outlet /></div></main>
 
       {/* ---------- phone: bottom tab bar ---------- */}
-      <nav className="glass no-print fixed inset-x-0 bottom-0 z-30 rounded-t-[24px] border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] lg:hidden" data-navbar data-testid="tabbar">
+      <nav className="glass no-print fixed inset-x-0 bottom-0 z-30 rounded-t-[24px] border-x-0 border-b-0 pb-[var(--sab)] lg:hidden" data-navbar data-testid="tabbar">
         <div className="mx-auto grid h-16 max-w-md grid-cols-5">
           {PHONE_TABS.map((k) => (
             <NavLink key={k} to={ITEMS[k].to} end={k === 'dashboard'} data-nav={ITEMS[k].label} aria-label={ITEMS[k].label}
@@ -163,7 +163,7 @@ export default function Layout() {
       {sheet && (
         <div className="no-print fixed inset-0 z-40 overscroll-contain lg:hidden">
           <div className="anim-fade absolute inset-0 touch-none bg-black/45" onClick={() => setSheet(false)} />
-          <div className="glass glass-strong anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[30px] border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] shadow-2xl" data-more data-testid="more-sheet">
+          <div className="glass glass-strong anim-rise-sheet absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col rounded-t-[30px] border-x-0 border-b-0 pb-[var(--sab)] shadow-2xl" data-more data-testid="more-sheet">
             <div className="flex items-center justify-between px-5 pb-2 pt-4">
               <div className="flex items-center gap-3"><Avatar name={user?.name || ''} size={36} /><div className="leading-tight"><p className="text-[14px] font-bold">{user?.name}</p><p className="text-[12px] muted">{user?.role}</p></div></div>
               <IconButton label="Close menu" onClick={() => setSheet(false)}><X className="size-5" /></IconButton>

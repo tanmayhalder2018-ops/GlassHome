@@ -29,7 +29,16 @@
   color-scheme: dark;
 }
 
+/* Space taken by the phone's status bar / navigation bar. The Android app (Capacitor 8) sets
+   --safe-area-inset-*; newer WebViews and phone browsers give env(safe-area-inset-*). */
+:root {
+  --sat: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --sab: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  --sal: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  --sar: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+}
 html, body, #root { height: 100%; }
+body { padding-left: var(--sal); padding-right: var(--sar); }
 body {
   background: var(--bg); color: var(--text);
   font-family: var(--font-sans); -webkit-font-smoothing: antialiased;

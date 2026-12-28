@@ -164,13 +164,13 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   // rendered at the end of <body>: a glass (backdrop-filter) parent would otherwise trap a fixed dialog inside it
   return createPortal(
     <div className="anim-fade fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={ref} role="dialog" aria-modal="true" className={cx('glass glass-strong anim-rise anim-rise-sheet flex max-h-[92dvh] w-full flex-col rounded-t-[28px] shadow-2xl sm:rounded-[26px]', w)}>
+      <div ref={ref} role="dialog" aria-modal="true" className={cx('glass glass-strong anim-rise anim-rise-sheet flex max-h-[calc(92dvh-var(--sat))] w-full flex-col rounded-t-[28px] shadow-2xl sm:rounded-[26px]', w)}>
         <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
           <div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{description && <p className="mt-0.5 text-[13px] muted">{description}</p>}</div>
           <IconButton label="Close" onClick={onClose} className="-mr-2 -mt-1"><X className="size-4" /></IconButton>
         </div>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] px-5 py-3.5 pb-[max(14px,env(safe-area-inset-bottom))]">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] px-5 py-3.5 pb-[max(14px,var(--sab))]">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -198,7 +198,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   return (
     <UiCtx.Provider value={{ toast, confirm }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6 lg:bottom-6" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+var(--sab))] z-[70] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6 lg:bottom-6" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} role={t.tone === 'error' ? 'alert' : 'status'} className="glass glass-strong anim-rise pointer-events-auto flex max-w-sm items-start gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] shadow-lg">
             <span className="mt-0.5">{icons[t.tone]}</span><span className="toast-text">{t.text}</span>
