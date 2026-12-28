@@ -219,8 +219,8 @@ async function run(label, ctxOpts) {
   const pdfPath = await dl2.path();
   try {
     const text = require('child_process').execFileSync('pdftotext', [pdfPath, '-']).toString();
-    assert.match(text, /MONTH & CLASSES/, 'new invoice layout');
-    assert.match(text, new RegExp(`${CUR}[\\s\\S]{0,40}1 class`), 'class dates printed under the month on the invoice');
+    assert.match(text, /Month & classes/, 'invoice layout (ColorOS style)');
+    assert.match(text, new RegExp(`${CUR}[\\s\\S]{0,120}1 class · `), 'class dates printed under the month on the invoice');
     if (SHOTS) fs.copyFileSync(pdfPath, path.join(SHOTS, `invoice-classes-${label}.pdf`));
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
   await page.getByTestId('inv-wa').click();

@@ -1,4 +1,5 @@
-// A4 PDF invoices built in the browser with jsPDF (vector text, embedded Plus Jakarta Sans – includes ₹).
+// A4 PDF invoices built in the browser with jsPDF (vector text, embedded Plus Jakarta Sans – includes ₹),
+// laid out like the app: ColorOS-style grey groups, Rhythm Zone mono logo and blue accent.
 import type { Payment, Settings, Student } from './types';
 import { fmtDate, fmtPhone, rupees } from './format';
 
@@ -39,113 +40,118 @@ export function classDateList(dates: string[]) { return dates.map((d) => fmtDate
 
 export async function buildInvoicePdf({ payment: p, student, batchName, settings, classDates }: InvoiceInput): Promise<Blob> {
   const [{ jsPDF }, fonts, logo, tml] = await Promise.all([
-    import('jspdf'), loadFonts(), settings.logo ? Promise.resolve(settings.logo) : dataUrl('/brand/rz-icon.png'), dataUrl('/brand/tml-logo.png'),
+    import('jspdf'), loadFonts(), settings.logo ? Promise.resolve(settings.logo) : dataUrl('/brand/rz-logo-mono.png'), dataUrl('/brand/tml-logo.png'),
   ]);
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   for (const [w, b64] of Object.entries(fonts)) { doc.addFileToVFS(`PJS-${w}.ttf`, b64); doc.addFont(`PJS-${w}.ttf`, 'PJS', `w${w}`); }
-  const INK: RGB = [17, 17, 19], MUTED: RGB = [96, 96, 104], SOFT: RGB = [140, 140, 148], WHITE: RGB = [255, 255, 255];
-  const BRAND: RGB = [245, 179, 1], BAND: RGB = [10, 10, 10], PANEL: RGB = [247, 246, 242], LINE: RGB = [232, 231, 226];
-  const GREEN: RGB = [22, 150, 72], RED: RGB = [214, 40, 40], AMBER: RGB = [217, 119, 6];
+  // ColorOS-style: white page, light grey rounded groups, thin dividers, Rhythm Zone blue accent
+  const INK: RGB = [17, 17, 17], MUTED: RGB = [92, 92, 92], SOFT: RGB = [138, 138, 138], WHITE: RGB = [255, 255, 255];
+  const BRAND: RGB = [59, 91, 246], PANEL: RGB = [243, 243, 245], LINE: RGB = [226, 226, 230];
+  const GREEN: RGB = [22, 150, 72], RED: RGB = [214, 40, 40], AMBER: RGB = [196, 110, 0];
   const font = (w: W, size: number, color: RGB = INK) => { doc.setFont('PJS', `w${w}`); doc.setFontSize(size); doc.setTextColor(...color); };
   const W = 210, H = 297, L = 16, R = W - 16, CW = R - L;
   const isLegacy = !p.invoiceNo, isVoid = p.status === 'Void';
   const prev = Number(p.previousBalance) || 0, cur = Number(p.currentFee) || 0, paid = Number(p.amount) || 0;
   const remaining = p.remaining === '' ? Math.max(prev + cur - paid, 0) : Number(p.remaining);
   const datesFor = (month: string) => (classDates || []).find((c) => c.month === month)?.dates || [];
+  const label = (t: string, x: number, yy: number) => { font('500', 8, SOFT); doc.text(t, x, yy); };
 
-  // ---------------------------------------------------------------- header band
-  doc.setFillColor(...BAND); doc.rect(0, 0, W, 54, 'F');
-  doc.setFillColor(...BRAND); doc.rect(0, 54, W, 1.4, 'F');
-  doc.addImage(logo, logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', L, 13, 28, 28);
-  font('800', 17, WHITE); doc.text(settings.academyName || 'Rhythm Zone Academy', L + 33, 21);
-  font('400', 8.3, [190, 190, 196]);
+  // ---------------------------------------------------------------- header: logo, contact, invoice meta
+  const fmt = logo.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+  const props = doc.getImageProperties(logo);
+  const lw = 34, lh = Math.min(30, (lw * props.height) / props.width);
+  doc.addImage(logo, fmt, L, 14, (lh * props.width) / props.height, lh);
+  font('400', 8, MUTED);
   const contact = [settings.tagline, settings.address, [settings.phone && fmtPhone(settings.phone), settings.email].filter(Boolean).join('   ·   '), settings.website?.replace(/^https?:\/\//, '')].filter(Boolean) as string[];
-  let cy = 27;
-  for (const line of contact) { const ls = doc.splitTextToSize(line, 86).slice(0, 2); if (cy + 4.2 * (ls.length - 1) > 49) break; doc.text(ls, L + 33, cy); cy += 4.2 * ls.length; }
+  let cy = 14 + lh + 6;
+  for (const line of contact) { const ls = doc.splitTextToSize(line, 92).slice(0, 2); doc.text(ls, L, cy); cy += 4.1 * ls.length; if (cy > 70) break; }
 
-  font('800', 26, BRAND); doc.text(isLegacy ? 'RECEIPT' : 'INVOICE', R, 24, { align: 'right' });
-  // label sits just left of its value, so long invoice numbers never touch the label
-  const metaRow = (k: string, v: string, yy: number) => { font('700', 8.5, WHITE); const vw = doc.getTextWidth(v); doc.text(v, R, yy, { align: 'right' }); font('500', 8.5, [190, 190, 196]); doc.text(k, R - vw - 3, yy, { align: 'right' }); };
-  metaRow(isLegacy ? 'Receipt for' : 'Invoice no.', isLegacy ? p.id : p.invoiceNo, 31.5);
-  metaRow('Date', fmtDate(p.date), 36.5);
-  const chip = isVoid ? 'VOID' : remaining > 0 ? 'PARTIALLY PAID' : 'PAID';
+  font('700', 24, INK); doc.text(isLegacy ? 'Receipt' : 'Invoice', R, 22, { align: 'right' });
+  const metaRow = (k: string, v: string, yy: number) => { font('600', 9, INK); const vw = doc.getTextWidth(v); doc.text(v, R, yy, { align: 'right' }); font('400', 9, SOFT); doc.text(k, R - vw - 3, yy, { align: 'right' }); };
+  metaRow(isLegacy ? 'Receipt for' : 'Invoice no.', isLegacy ? p.id : p.invoiceNo, 30);
+  metaRow('Date', fmtDate(p.date), 35.5);
+  const chip = isVoid ? 'Void' : remaining > 0 ? 'Partially paid' : 'Paid';
   const chipColor: RGB = isVoid ? RED : remaining > 0 ? AMBER : GREEN;
-  font('800', 7.5, WHITE);
-  const cw = doc.getTextWidth(chip) + 9;
-  doc.setFillColor(...chipColor); doc.roundedRect(R - cw, 40.5, cw, 7, 3.5, 3.5, 'F'); doc.text(chip, R - cw / 2, 45.2, { align: 'center' });
+  const tint = (c: RGB, k = 0.12): RGB => c.map((v) => Math.round(255 - (255 - v) * k)) as RGB;
+  font('700', 8.5, chipColor);
+  const chw = doc.getTextWidth(chip) + 10;
+  doc.setFillColor(...tint(chipColor)); doc.roundedRect(R - chw, 40, chw, 7.5, 3.75, 3.75, 'F'); doc.text(chip, R - chw / 2, 45, { align: 'center' });
 
-  // ---------------------------------------------------------------- billed to / course
-  let y = 64;
-  const half = (CW - 6) / 2;
+  // ---------------------------------------------------------------- billed to / course (two grey groups)
+  let y = Math.max(cy + 4, 58);
+  const half = (CW - 5) / 2;
   const left = [`Student ID  ${p.studentId}`, student?.parentName ? `Parent / guardian  ${student.parentName}` : '', student ? `Phone  ${fmtPhone(student.whatsapp || student.phone)}` : ''].filter(Boolean);
   const right = [batchName ? `Batch  ${batchName}` : '', `Billing period  ${p.months || '—'}`, student ? `Monthly fee  ${rupees(student.fee)}` : ''].filter(Boolean);
   const rightLines = right.map((t) => doc.splitTextToSize(t, half - 10));
-  const boxH = 17 + 4.8 * Math.max(left.length, rightLines.reduce((a, l) => a + l.length, 0));
-  doc.setFillColor(...PANEL); doc.roundedRect(L, y, half, boxH, 4, 4, 'F'); doc.roundedRect(L + half + 6, y, half, boxH, 4, 4, 'F');
-  font('700', 7, SOFT); doc.text('BILLED TO', L + 5, y + 7); doc.text('COURSE DETAILS', L + half + 11, y + 7);
-  font('700', 12, INK); doc.text(doc.splitTextToSize(p.studentName || '', half - 10)[0], L + 5, y + 13.5); doc.text(doc.splitTextToSize(p.course || student?.instrument || '—', half - 10)[0], L + half + 11, y + 13.5);
-  font('500', 8.3, MUTED);
-  left.forEach((t, i) => doc.text(t, L + 5, y + 19.5 + i * 4.8));
-  let ry = y + 19.5; rightLines.forEach((ls) => { doc.text(ls, L + half + 11, ry); ry += 4.8 * ls.length; });
+  const boxH = 18 + 4.8 * Math.max(left.length, rightLines.reduce((a, l) => a + l.length, 0));
+  doc.setFillColor(...PANEL); doc.roundedRect(L, y, half, boxH, 5, 5, 'F'); doc.roundedRect(L + half + 5, y, half, boxH, 5, 5, 'F');
+  label('Billed to', L + 5, y + 7.5); label('Course', L + half + 10, y + 7.5);
+  font('700', 12, INK); doc.text(doc.splitTextToSize(p.studentName || '', half - 10)[0], L + 5, y + 14); doc.text(doc.splitTextToSize(p.course || student?.instrument || '—', half - 10)[0], L + half + 10, y + 14);
+  font('400', 8.5, MUTED);
+  left.forEach((t, i) => doc.text(t, L + 5, y + 20 + i * 4.8));
+  let ry = y + 20; rightLines.forEach((ls) => { doc.text(ls, L + half + 10, ry); ry += 4.8 * ls.length; });
   y += boxH + 9;
 
-  // ---------------------------------------------------------------- payment applied to (with class dates)
+  // ---------------------------------------------------------------- months & classes: one grey group, rows with dividers
   const months = p.allocation && p.allocation.length
     ? p.allocation.map((a) => ({ month: a.month, fee: a.fee, take: a.amount, after: a.dueAfter }))
     : String(p.months || '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => ({ month: m, fee: NaN, take: NaN, after: NaN }));
-  const cols = { month: L + 4, fee: 128, paid: 158, bal: R - 4 };
-  font('700', 7, SOFT); doc.text(isLegacy ? 'PAYMENT FOR' : 'PAYMENT APPLIED TO', L, y); y += 3;
-  doc.setFillColor(...BAND); doc.roundedRect(L, y, CW, 8, 2.5, 2.5, 'F');
-  font('700', 7.5, WHITE);
-  doc.text('MONTH & CLASSES', cols.month, y + 5.3);
-  if (!isLegacy) { doc.text('FEE', cols.fee, y + 5.3, { align: 'right' }); doc.text('PAID NOW', cols.paid, y + 5.3, { align: 'right' }); doc.text('BALANCE', cols.bal, y + 5.3, { align: 'right' }); }
-  else doc.text('AMOUNT', cols.bal, y + 5.3, { align: 'right' });
-  y += 8;
-  months.forEach((m, i) => {
-    const dates = datesFor(m.month);
+  const cols = { month: L + 5, fee: 128, paid: 157, bal: R - 5 };
+  label(isLegacy ? 'Payment for' : 'Payment applied to', L + 1, y); y += 3;
+  const rows = months.map((m) => {
     font('400', 7.8, MUTED);
+    const dates = datesFor(m.month);
     const dateLines: string[] = dates.length ? doc.splitTextToSize(`${dates.length} class${dates.length === 1 ? '' : 'es'}  ·  ${classDateList(dates)}`, cols.fee - cols.month - 26) : [];
-    const rowH = 9 + dateLines.length * 4;
-    if (i % 2 === 1) { doc.setFillColor(...PANEL); doc.rect(L, y, CW, rowH, 'F'); }
-    font('700', 9.5, INK); doc.text(m.month, cols.month, y + 6);
-    if (dateLines.length) { font('500', 7.8, MUTED); doc.text(dateLines, cols.month, y + 10.2); }
-    font('600', 9.5, INK);
-    if (!isLegacy) {
-      doc.text(rupees(m.fee), cols.fee, y + 6, { align: 'right' });
-      doc.setTextColor(...GREEN); doc.text(rupees(m.take), cols.paid, y + 6, { align: 'right' });
-      doc.setTextColor(...(m.after > 0 ? RED : INK)); doc.text(rupees(m.after), cols.bal, y + 6, { align: 'right' });
-    } else if (i === 0) doc.text(rupees(paid), cols.bal, y + 6, { align: 'right' });
-    y += rowH;
-    doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(L, y, R, y);
+    return { ...m, dateLines, h: 10 + dateLines.length * 4 };
   });
-  y += 8;
+  const groupH = 10 + rows.reduce((a, r) => a + r.h, 0) + 2;
+  doc.setFillColor(...PANEL); doc.roundedRect(L, y, CW, groupH, 5, 5, 'F');
+  font('500', 8, SOFT);
+  doc.text('Month & classes', cols.month, y + 6.5);
+  if (!isLegacy) { doc.text('Fee', cols.fee, y + 6.5, { align: 'right' }); doc.text('Paid now', cols.paid, y + 6.5, { align: 'right' }); doc.text('Balance', cols.bal, y + 6.5, { align: 'right' }); }
+  else doc.text('Amount', cols.bal, y + 6.5, { align: 'right' });
+  y += 10;
+  rows.forEach((m, i) => {
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(L + 5, y, R - 5, y);
+    font('600', 10, INK); doc.text(m.month, cols.month, y + 6.5);
+    if (m.dateLines.length) { font('400', 7.8, MUTED); doc.text(m.dateLines, cols.month, y + 10.7); }
+    font('600', 10, INK);
+    if (!isLegacy) {
+      doc.text(rupees(m.fee), cols.fee, y + 6.5, { align: 'right' });
+      doc.setTextColor(...GREEN); doc.text(rupees(m.take), cols.paid, y + 6.5, { align: 'right' });
+      doc.setTextColor(...(m.after > 0 ? RED : INK)); doc.text(rupees(m.after), cols.bal, y + 6.5, { align: 'right' });
+    } else if (i === 0) doc.text(rupees(paid), cols.bal, y + 6.5, { align: 'right' });
+    y += m.h;
+  });
+  y += 2 + 10;
 
-  // ---------------------------------------------------------------- summary: previous + current − paid = remaining
-  const sx = 112, sw = R - sx;
+  // ---------------------------------------------------------------- summary group + remaining due in Rhythm Zone blue
+  const sx = 110, sw = R - sx;
   if (!isLegacy) {
-    const row = (k: string, v: string, color: RGB = INK, w: W = '500') => { font('500', 9, MUTED); doc.text(k, sx + 4, y); font(w, 9.5, color); doc.text(v, R - 4, y, { align: 'right' }); y += 6.5; };
     const startY = y;
+    doc.setFillColor(...PANEL); doc.roundedRect(sx, y, sw, 33, 5, 5, 'F');
+    let yy = y + 8;
+    const row = (k: string, v: string, color: RGB = INK, w: W = '500', line = true) => { font('400', 9, MUTED); doc.text(k, sx + 5, yy); font(w, 9.5, color); doc.text(v, R - 5, yy, { align: 'right' }); if (line) { doc.setDrawColor(...LINE); doc.setLineWidth(0.25); doc.line(sx + 5, yy + 2.6, R - 5, yy + 2.6); } yy += 7.4; };
     row('Previous outstanding balance', rupees(prev));
-    row(`Current fee`, rupees(cur));
-    doc.setDrawColor(...LINE); doc.line(sx + 4, y - 3.5, R - 4, y - 3.5);
+    row('Current fee', rupees(cur));
     row('Total payable', rupees(prev + cur), INK, '700');
-    row(`Amount paid${p.method ? ' · ' + p.method : ''}`, '− ' + rupees(paid), GREEN, '700');
-    // payment details on the left, beside the summary
-    font('700', 7, SOFT); doc.text('PAYMENT DETAILS', L, startY);
-    font('500', 8.5, MUTED);
+    row(`Amount paid${p.method ? ' · ' + p.method : ''}`, '− ' + rupees(paid), GREEN, '700', false);
+    // payment details on the left
+    label('Payment details', L + 1, startY + 4);
+    font('400', 8.8, MUTED);
     const det = [`Method  ${p.method || '—'}`, p.reference ? `Reference  ${p.reference}` : '', `Status  ${isVoid ? 'Void' : remaining > 0 ? 'Partially paid' : 'Paid in full'}`, p.nextDueDate ? `${remaining > 0 ? 'Balance due by' : 'Next fee due'}  ${fmtDate(p.nextDueDate)}` : ''].filter(Boolean);
-    det.forEach((t, i) => doc.text(t, L, startY + 6 + i * 5));
-    y += 1;
-    doc.setFillColor(...BAND); doc.roundedRect(sx, y, sw, 15, 4, 4, 'F');
-    font('600', 9, [200, 200, 206]); doc.text('Remaining due', sx + 5, y + 9.5);
-    font('800', 15, remaining > 0 ? BRAND : WHITE); doc.text(rupees(remaining), R - 5, y + 10, { align: 'right' });
-    y += 24;
+    det.forEach((t, i) => doc.text(t, L + 1, startY + 10.5 + i * 5.2));
+    y += 37;
+    doc.setFillColor(...(remaining > 0 ? BRAND : GREEN)); doc.roundedRect(sx, y, sw, 16, 5, 5, 'F');
+    font('500', 9.5, WHITE); doc.text(remaining > 0 ? 'Remaining due' : 'Fully paid', sx + 5, y + 10);
+    font('800', 16, WHITE); doc.text(rupees(remaining), R - 5, y + 10.8, { align: 'right' });
+    y += 25;
   } else {
-    doc.setFillColor(...BAND); doc.roundedRect(sx, y, sw, 15, 4, 4, 'F');
-    font('600', 9, [200, 200, 206]); doc.text('Amount received', sx + 5, y + 9.5);
-    font('800', 15, BRAND); doc.text(rupees(paid), R - 5, y + 10, { align: 'right' });
-    font('500', 8.5, MUTED); doc.text('Imported from the earlier records (no invoice number).', L, y + 9.5);
-    y += 24;
+    doc.setFillColor(...BRAND); doc.roundedRect(sx, y, sw, 16, 5, 5, 'F');
+    font('500', 9.5, WHITE); doc.text('Amount received', sx + 5, y + 10);
+    font('800', 16, WHITE); doc.text(rupees(paid), R - 5, y + 10.8, { align: 'right' });
+    font('400', 8.5, MUTED); doc.text('Imported from the earlier records (no invoice number).', L, y + 10);
+    y += 25;
   }
   if (p.notes) { font('500', 8.5, MUTED); doc.text(doc.splitTextToSize(`Note: ${p.notes}`, CW), L, y); y += 8; }
   if (isVoid && p.voidReason) { font('600', 8.5, RED); doc.text(`Voided: ${p.voidReason}`, L, y); y += 8; }
@@ -153,7 +159,7 @@ export async function buildInvoicePdf({ payment: p, student, batchName, settings
   // ---------------------------------------------------------------- footer (on a new page if the content is long)
   if (y > 238) { doc.addPage(); y = 20; }
   const fy = Math.max(y + 4, 244);
-  doc.setFillColor(...BRAND); doc.rect(L, fy - 4.5, 1.2, 12, 'F');
+  doc.setFillColor(...BRAND); doc.roundedRect(L, fy - 4.5, 1.4, 12, 0.7, 0.7, 'F');
   font('700', 11, INK); doc.text(doc.splitTextToSize(settings.invoiceFooter || 'Thank you!', 96), L + 4, fy);
   font('400', 7.8, SOFT); doc.text('This is a computer-generated invoice.', L + 4, fy + 9);
   doc.setDrawColor(...SOFT); doc.setLineWidth(0.3); doc.line(R - 58, fy + 7, R, fy + 7);
@@ -170,7 +176,7 @@ export async function buildInvoicePdf({ payment: p, student, batchName, settings
   doc.setPage(pages);
 
   if (isVoid) {
-    for (let i = 1; i <= pages; i++) { doc.setPage(i); font('800', 96, [252, 205, 205]); doc.text('VOID', W / 2, 185, { align: 'center', angle: 30 }); }
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); font('800', 96, [252, 214, 214]); doc.text('VOID', W / 2, 185, { align: 'center', angle: 30 }); }
   }
   doc.setProperties({ title: `${isLegacy ? 'Receipt' : 'Invoice'} ${p.invoiceNo || p.id}`, author: settings.academyName, creator: 'RZAMS Pro' });
   return doc.output('blob');

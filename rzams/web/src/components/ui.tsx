@@ -14,8 +14,8 @@ export function Button({ variant = 'secondary', size = 'md', loading, icon, chil
   const sizes = { sm: 'h-8 px-3.5 text-[13px]', md: 'h-11 px-5 text-[15px]' };
   // ColorOS buttons: filled accent pill for the main action, grey pill for the rest
   const variants: Record<Variant, string> = {
-    primary: 'bg-brand-500 text-zinc-900 hover:bg-brand-400',
-    brand: 'bg-brand-500 text-zinc-900 hover:bg-brand-400',
+    primary: 'bg-brand-500 text-white hover:bg-brand-600',
+    brand: 'bg-brand-500 text-white hover:bg-brand-600',
     secondary: 'bg-[var(--fill)] text-[var(--text)] hover:bg-[var(--fill-2)]',
     ghost: 'text-[var(--accent-text)] hover:bg-[var(--fill)]',
     danger: 'bg-[#e5484d] text-white hover:bg-red-600',

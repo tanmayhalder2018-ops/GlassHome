@@ -5,30 +5,31 @@
 @theme {
   /* the phone's own font: OPPO Sans on ColorOS, Roboto/Samsung One elsewhere, SF / Segoe UI on computers */
   --font-sans: "OPPO Sans", "OPPO Sans 4.0", OPPOSans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --color-brand-50: #fffbeb;
-  --color-brand-100: #fef3c7;
-  --color-brand-400: #fbbf24;
-  --color-brand-500: #f5b301;
-  --color-brand-600: #d99a00;
-  --color-brand-700: #a16207;
+  /* Rhythm Zone blue (from the logo) */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-400: #5b7bf8;
+  --color-brand-500: #3b5bf6;
+  --color-brand-600: #2f48d9;
+  --color-brand-700: #2538b0;
 }
 
 /* ColorOS Settings look: grey page, white rounded groups, thin inset dividers */
 :root {
   --bg: #f2f2f2; --surface: #ffffff; --surface-2: #ececec; --border: #ebebeb; --border-strong: #dcdcdc; --panel: #ffffff;
   --fill: rgb(0 0 0 / .05); --fill-2: rgb(0 0 0 / .08);
-  --brand: #f5b301; --brand-ink: #111111; --accent-text: #c98a00; --ink: #111111;
+  --brand: #3b5bf6; --brand-ink: #ffffff; --accent-text: #3451e6; --ink: #111111;
   --glass: #ffffff; --glass-strong: #ffffff; --glass-border: transparent; --glass-dark: #111111;
-  --text: #111111; --text-2: #5c5c5c; --text-3: #8a8a8a; --ring: #f5b301;
+  --text: #111111; --text-2: #5c5c5c; --text-3: #8a8a8a; --ring: #3b5bf6;
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #e87ba4; --grid: #ececee;
   color-scheme: light;
 }
 .dark {
   --bg: #000000; --surface: #1c1c1e; --surface-2: #2a2a2c; --border: #2c2c2e; --border-strong: #3a3a3c; --panel: #1c1c1e;
   --fill: rgb(255 255 255 / .08); --fill-2: rgb(255 255 255 / .12);
-  --brand: #f5b301; --brand-ink: #111111; --accent-text: #f5b301; --ink: #2c2c2e;
+  --brand: #5b7bf8; --brand-ink: #ffffff; --accent-text: #8ea2ff; --ink: #2c2c2e;
   --glass: #1c1c1e; --glass-strong: #1c1c1e; --glass-border: transparent; --glass-dark: #000000;
-  --text: #f2f2f2; --text-2: #b4b4b8; --text-3: #8a8a8e; --ring: #f5b301;
+  --text: #f2f2f2; --text-2: #b4b4b8; --text-3: #8a8a8e; --ring: #5b7bf8;
   --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181; --grid: #2a2a2c;
   color-scheme: dark;
 }
@@ -49,7 +50,7 @@ body {
   font-size: 15px; line-height: 1.5; overflow-x: hidden;
 }
 * { -webkit-tap-highlight-color: transparent; }
-::selection { background: #fde68a; color: #18181b; }
+::selection { background: #c7d2fe; color: #111827; }
 h1, h2, h3, .font-bold, .font-extrabold { letter-spacing: -0.01em; }
 
 @layer components {
