@@ -58,7 +58,7 @@ export default function Dashboard() {
       {/* account-style card at the top, as in the phone's Settings */}
       <section className="card mb-4 p-4 sm:p-5" data-testid="hero">
         <div className="flex items-center gap-3.5">
-          <img src={d.settings.logo || '/brand/rza-logo.png'} alt="" className="size-14 rounded-[18px] object-cover" />
+          <img src="/brand/rz-icon.png" alt="" className="size-14 rounded-[18px] object-cover" />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[21px] font-semibold leading-tight">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user?.name?.split(' ')[0] || ''}</h1>
             <p className="truncate text-[13px] faint">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} · {d.settings.academyName || 'Rhythm Zone Academy'}</p>

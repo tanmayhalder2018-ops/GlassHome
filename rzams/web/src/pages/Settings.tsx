@@ -49,7 +49,7 @@ function SettingsForm({ tab }: { tab: 'academy' | 'invoices' | 'fees' }) {
       <div className="grid gap-4 sm:grid-cols-2">
         {tab === 'academy' && <>
           <div className="flex items-center gap-4 sm:col-span-2">
-            <img src={f.logo || '/brand/rza-logo.png'} alt="" className="size-16 rounded-xl object-cover" />
+            <img src={f.logo || '/brand/rz-icon.png'} alt="" className="size-16 rounded-xl object-cover" />
             <div className="flex gap-2"><Button size="sm" icon={<ImageUp className="size-4" />} onClick={() => fileRef.current?.click()}>Upload logo</Button>{f.logo && <Button size="sm" variant="ghost" onClick={() => set('logo', '')}>Use default logo</Button>}<input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { logo(e.target.files?.[0]); e.target.value = ''; }} /></div>
           </div>
           <Field label="Academy name"><Input value={f.academyName} onChange={(e) => set('academyName', e.target.value)} /></Field>

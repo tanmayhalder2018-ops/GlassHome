@@ -28,9 +28,9 @@ export default function Login() {
       <Backdrop />
       <div className="relative w-full max-w-[400px]">
         <div className="mb-7 flex flex-col items-center text-center">
-          <img src="/brand/rza-logo.png" alt="Rhythm Zone Academy" className="mb-4 size-20 rounded-[24px] object-cover shadow-lg" />
-          <h1 className="text-[28px] font-semibold tracking-tight">RZAMS Pro</h1>
-          <p className="mt-1 text-[14px] muted">Rhythm Zone Academy · T Music Lab</p>
+          <div className="mb-4 w-full rounded-[24px] bg-white px-6 py-4"><img src="/brand/rz-logo-stacked.png" alt="Rhythm Zone Academy" className="mx-auto h-40 w-auto object-contain" /></div>
+          <h1 className="text-[24px] font-semibold tracking-tight">RZAMS Pro</h1>
+          <p className="mt-0.5 text-[14px] muted">Rhythm Zone Academy · T Music Lab</p>
         </div>
         <form onSubmit={submit} className="card anim-rise space-y-4 p-5" noValidate>
           {editServer && (

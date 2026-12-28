@@ -91,7 +91,7 @@ export default function Layout() {
     return () => window.removeEventListener('scroll', on);
   }, []);
   useScrollLock(sheet);
-  const logo = data?.settings.logo || '/brand/rza-logo.png';
+  const logo = '/brand/rz-icon.png'; // Rhythm Zone app icon
   const academy = data?.settings.academyName || 'Rhythm Zone Academy';
   const allowed = (k: string) => !ITEMS[k].admin || isAdmin;
   const status = (
@@ -112,9 +112,8 @@ export default function Layout() {
       <Backdrop />
       {/* ---------- computers / tablets: Settings-style list on the left ---------- */}
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-[288px] flex-col overflow-y-auto bg-[var(--bg)] px-3 [&>*]:shrink-0 pb-4 pt-[calc(16px+var(--sat))] lg:flex" data-navbar>
-        <NavLink to="/" className="card mb-4 flex items-center gap-3 p-3">
-          <img src={logo} alt="" className="size-11 rounded-[14px] object-cover" />
-          <span className="min-w-0 leading-tight"><span className="block truncate text-[15px] font-semibold">{academy}</span><span className="block text-[12.5px] faint">RZAMS Pro</span></span>
+        <NavLink to="/" className="mb-4 block overflow-hidden rounded-[20px] bg-white px-3 py-2.5" aria-label={academy}>
+          <img src="/brand/rz-logo-wide.png" alt={academy} className="h-14 w-full object-contain" />
         </NavLink>
         {GROUPS.map((g) => {
           const keys = g.keys.filter(allowed);

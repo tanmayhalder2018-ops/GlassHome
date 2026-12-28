@@ -39,7 +39,7 @@ export function classDateList(dates: string[]) { return dates.map((d) => fmtDate
 
 export async function buildInvoicePdf({ payment: p, student, batchName, settings, classDates }: InvoiceInput): Promise<Blob> {
   const [{ jsPDF }, fonts, logo, tml] = await Promise.all([
-    import('jspdf'), loadFonts(), settings.logo ? Promise.resolve(settings.logo) : dataUrl('/brand/rza-logo.png'), dataUrl('/brand/tml-logo.png'),
+    import('jspdf'), loadFonts(), settings.logo ? Promise.resolve(settings.logo) : dataUrl('/brand/rz-icon.png'), dataUrl('/brand/tml-logo.png'),
   ]);
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   for (const [w, b64] of Object.entries(fonts)) { doc.addFileToVFS(`PJS-${w}.ttf`, b64); doc.addFont(`PJS-${w}.ttf`, 'PJS', `w${w}`); }
