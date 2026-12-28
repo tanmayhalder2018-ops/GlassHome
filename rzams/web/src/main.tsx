@@ -9,8 +9,25 @@ import Login from './pages/Login';
 import { isNative } from './lib/share';
 
 // Android app: black status bar, and the phone's Back button goes back instead of closing the app.
+// browser address bar / status bar colour follows the app's own theme switch
+function syncThemeColor() {
+  const c = document.documentElement.classList.contains('dark') ? '#000000' : '#f2f2f2';
+  document.querySelectorAll('meta[name=theme-color]').forEach((m) => { m.setAttribute('content', c); m.removeAttribute('media'); });
+}
+syncThemeColor();
+new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
 if (isNative()) {
-  import('@capacitor/status-bar').then(({ StatusBar, Style }) => { StatusBar.setStyle({ style: Style.Dark }).catch(() => {}); StatusBar.setBackgroundColor({ color: '#0a0a0a' }).catch(() => {}); }).catch(() => {});
+  // status bar + navigation bar icons follow the app's theme: dark icons in light mode, light icons in dark mode
+  Promise.all([import('@capacitor/core'), import('@capacitor/status-bar')]).then(([{ SystemBars, SystemBarsStyle }, { StatusBar }]) => {
+    const sync = () => {
+      const dark = document.documentElement.classList.contains('dark');
+      SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: dark ? '#000000' : '#f2f2f2' }).catch(() => {}); // older Android (before edge-to-edge)
+    };
+    sync();
+    new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }).catch(() => {});
   import('@capacitor/app').then(({ App }) => {
     App.addListener('backButton', ({ canGoBack }) => {
       const dialog = document.querySelector('[role=dialog] button[aria-label=Close], [role=dialog] button[aria-label="Close menu"]') as HTMLButtonElement | null;
