@@ -26,14 +26,13 @@ export default function Login() {
   return (
     <div className="relative flex min-h-full items-center justify-center px-4 pb-10 pt-[calc(2.5rem+var(--sat))]">
       <Backdrop />
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[calc(46vh+var(--sat))] border-b-[3px] border-brand-500 bg-[var(--ink)]" />
       <div className="relative w-full max-w-[400px]">
-        <div className="mb-6 flex flex-col items-center text-center text-white">
-          <img src="/brand/rza-logo.png" alt="Rhythm Zone Academy" className="mb-4 size-20 rounded-[22px] object-cover ring-2 ring-brand-500/60" />
-          <h1 className="text-[24px] font-extrabold tracking-tight">RZAMS <span className="text-brand-400">Pro</span></h1>
-          <p className="mt-1 text-[13.5px] text-white/65">Rhythm Zone Academy · T Music Lab</p>
+        <div className="mb-7 flex flex-col items-center text-center">
+          <img src="/brand/rza-logo.png" alt="Rhythm Zone Academy" className="mb-4 size-20 rounded-[24px] object-cover shadow-lg" />
+          <h1 className="text-[28px] font-semibold tracking-tight">RZAMS Pro</h1>
+          <p className="mt-1 text-[14px] muted">Rhythm Zone Academy · T Music Lab</p>
         </div>
-        <form onSubmit={submit} className="card anim-rise space-y-4 rounded-[26px] p-6 shadow-xl" noValidate>
+        <form onSubmit={submit} className="card anim-rise space-y-4 p-5" noValidate>
           {editServer && (
             <Field label="Server address" hint="One-time setup: the Apps Script web app link (ends with /exec).">
               <Input value={server} onChange={(e) => setServer(e.target.value)} placeholder="https://script.google.com/macros/s/…/exec" autoComplete="off" />

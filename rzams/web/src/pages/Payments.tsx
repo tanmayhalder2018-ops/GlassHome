@@ -44,14 +44,24 @@ export default function Payments() {
       <div className="mt-5">
         {tab === 'history' && (
           <Card padded={false}>
-            <div className="grid gap-2 border-b border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-[1fr_170px_170px_150px]">
+            <div className="grid grid-cols-3 gap-2 border-b border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-[1fr_170px_170px_150px] [&>div:first-child]:col-span-3 sm:[&>div:first-child]:col-span-1 max-sm:[&_select]:h-10 max-sm:[&_select]:px-3 max-sm:[&_select]:pr-7 max-sm:[&_select]:text-[13px]">
               <SearchInput value={q} onChange={setQ} placeholder="Search student, invoice, reference…" />
               <Select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month"><option value="">All months</option>{months12.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}</Select>
               <Select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Method"><option value="">All methods</option>{methods.map((m) => <option key={m}>{m}</option>)}</Select>
               <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option><option>Paid</option><option>Partial</option><option>Void</option><option value="Legacy">Imported</option></Select>
             </div>
             {!list.length ? <EmptyState icon={<Wallet />} title="No payments found" /> : <>
-              <TableWrap><table className="table" data-testid="payments-table"><thead><tr><th>Date</th><th>Invoice</th><th>Student</th><th>Months</th><th>Method</th><th className="text-right">Amount</th><th className="text-right">Balance after</th><th>Status</th></tr></thead><tbody>
+              {/* phones: one compact row per payment, like a list in the Settings app */}
+              <div className="sm:hidden" data-testid="payments-list">{list.map((p) => (
+                <button key={p.id} onClick={() => setInvoice(p)} className="row [--row-inset:16px]">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3"><span className="truncate text-[15.5px] font-medium">{p.studentName}</span><span className={`num shrink-0 text-[15.5px] font-semibold ${p.status === 'Void' ? 'line-through faint' : ''}`}>{rupees(p.amount)}</span></span>
+                    <span className="mt-0.5 flex items-center justify-between gap-3 text-[12.5px] faint"><span className="truncate">{fmtDate(p.date, { day: 'numeric', month: 'short' })} · {p.invoiceNo || 'No invoice'} · {p.method}</span>{payBadge(p)}</span>
+                    <span className="block truncate text-[12.5px] faint">{p.months}{p.remaining !== '' && Number(p.remaining) > 0 ? ` · ${rupees(p.remaining)} left` : ''}</span>
+                  </span>
+                </button>))}
+              </div>
+              <TableWrap><table className="table max-sm:hidden!" data-testid="payments-table"><thead><tr><th>Date</th><th>Invoice</th><th>Student</th><th>Months</th><th>Method</th><th className="text-right">Amount</th><th className="text-right">Balance after</th><th>Status</th></tr></thead><tbody>
                 {list.map((p) => <tr key={p.id} className="clickable" onClick={() => setInvoice(p)}><td>{fmtDate(p.date)}</td><td className="font-medium">{p.invoiceNo || <span className="faint">—</span>}</td><td><p>{p.studentName}</p><p className="text-[12px] faint">{p.studentId}</p></td><td className="muted">{p.months}</td><td className="muted">{p.method}{p.reference && <span className="block text-[12px] faint">{p.reference}</span>}</td><td className={`num text-right font-medium ${p.status === 'Void' ? 'line-through faint' : ''}`}>{rupees(p.amount)}</td><td className="num text-right muted">{p.remaining === '' ? '—' : rupees(p.remaining)}</td><td>{payBadge(p)}</td></tr>)}
               </tbody></table></TableWrap>
               <div className="flex justify-between border-t border-[var(--border)] px-4 py-3 text-[13px]"><span className="muted">{list.length} payment(s) · void payments excluded from total</span><span className="num font-semibold">{rupees(total)}</span></div>
@@ -60,10 +70,21 @@ export default function Payments() {
         )}
         {tab === 'outstanding' && (
           <Card padded={false}>
-            {!dues.length ? <EmptyState title="No outstanding dues" text="All active students are paid up." /> : <TableWrap><table className="table" data-testid="dues-table"><thead><tr><th>Student</th><th>Unpaid months</th><th>Due since</th><th className="text-right">Total due</th><th /></tr></thead><tbody>
+            {!dues.length ? <EmptyState title="No outstanding dues" text="All active students are paid up." /> : <>
+              <div className="sm:hidden" data-testid="dues-list">{dues.map((x) => (
+                <div key={x.student.id} className="row items-start [--row-inset:62px]">
+                  <Avatar name={x.student.name} src={x.student.photo} size={34} />
+                  <span className="min-w-0 flex-1">
+                    <Link to={`/students/${x.student.id}`} className="flex items-baseline justify-between gap-3"><span className="truncate text-[15.5px] font-medium">{x.student.name}</span><span className="num shrink-0 text-[15.5px] font-semibold text-red-600 dark:text-red-400">{rupees(x.total)}</span></Link>
+                    <span className="block truncate text-[12.5px] faint">{x.months.map((m) => m.month).join(', ')}{x.overdue ? ' · Overdue' : ''}</span>
+                    <span className="mt-2 flex gap-2"><Button size="sm" icon={<Bell className="size-3.5" />} onClick={() => setRemind({ student: x.student, amount: x.total, months: x.months.map((m) => m.month).join(', ') })}>Remind</Button><Button size="sm" variant="primary" onClick={() => setPaying({ sid: x.student.id })}>Collect</Button></span>
+                  </span>
+                </div>))}
+              </div>
+              <TableWrap><table className="table max-sm:hidden!" data-testid="dues-table"><thead><tr><th>Student</th><th>Unpaid months</th><th>Due since</th><th className="text-right">Total due</th><th /></tr></thead><tbody>
               {dues.map((x) => <tr key={x.student.id}><td><Link to={`/students/${x.student.id}`} className="flex items-center gap-3"><Avatar name={x.student.name} src={x.student.photo} size={30} /><span><span className="block font-medium">{x.student.name}</span><span className="block text-[12px] faint">{x.student.id}</span></span></Link></td><td className="muted">{x.months.map((m) => m.month).join(', ')}</td><td>{fmtDate(x.oldestDue)} {x.overdue && <Badge tone="red">Overdue</Badge>}</td><td className="num text-right font-medium text-red-600 dark:text-red-400">{rupees(x.total)}</td>
                 <td className="text-right"><div className="flex justify-end gap-2"><Button size="sm" icon={<Bell className="size-3.5" />} onClick={() => setRemind({ student: x.student, amount: x.total, months: x.months.map((m) => m.month).join(', ') })}>Remind</Button><Button size="sm" variant="primary" onClick={() => setPaying({ sid: x.student.id })}>Collect</Button></div></td></tr>)}
-            </tbody></table></TableWrap>}
+            </tbody></table></TableWrap></>}
           </Card>
         )}
         {tab === 'monthly' && (

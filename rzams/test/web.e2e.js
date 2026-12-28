@@ -83,7 +83,7 @@ async function run(label, ctxOpts) {
   assert.match(kpis, /Outstanding dues₹2,000/);
   assert.match(kpis, /Total fees collected₹2,950/);
   await shot('1-dashboard');
-  if (!mobile) assert.equal(await page.locator('[data-navbar] [data-testid=more-btn]:visible').evaluate((e) => e.className.includes('bg-brand-500')), false, 'More is not highlighted on the dashboard');
+  if (!mobile) assert.equal(await page.locator('aside[data-navbar] a[data-nav][aria-current=page]').getAttribute('data-nav'), 'Dashboard', 'only Dashboard is highlighted in the side list');
   step('dashboard: totals, ₹2,000 outstanding, ₹2,950 collected (imported) come from the database');
 
   // ---- add student (validation then success)
@@ -333,9 +333,9 @@ async function run(label, ctxOpts) {
   await page.getByRole('button', { name: 'Log out' }).waitFor();
   await go('Dashboard');
   await page.getByTestId('kpis').waitFor();
-  await page.locator('[data-testid=more-btn]:visible').click();
+  if (mobile) await page.locator('[data-testid=more-btn]:visible').click(); // computers show the full list on the left
   assert.equal(await page.locator('[data-nav="Expenses"]').count(), 0, 'staff cannot see Expenses');
-  if (mobile) await page.getByRole('button', { name: 'Close menu' }).click(); else await page.locator('[data-testid=more-btn]:visible').click();
+  if (mobile) await page.getByRole('button', { name: 'Close menu' }).click();
   step('settings saved; staff user created; staff login has no Expenses or admin settings');
 
   // ---- Android app: content stays clear of the status bar and the navigation bar
@@ -348,6 +348,34 @@ async function run(label, ctxOpts) {
     await shot('6-safe-area');
     await page.evaluate(() => { document.documentElement.style.removeProperty('--safe-area-inset-top'); document.documentElement.style.removeProperty('--safe-area-inset-bottom'); });
     step('Android app: top bar below the status bar, tab bar above the navigation bar');
+
+    // nothing on any page needs sideways scrolling on a phone (tables turn into lists)
+    const sid = env.sheets['Students'].rows[1][0];
+    const paths = ['/', '/students', `/students/${sid}`, '/classes', '/payments', '/payments?tab=outstanding', '/payments?tab=monthly', '/invoices', '/reminders', '/schedule', '/courses', '/teachers', '/reports', '/expenses', '/studio', '/settings', '/settings?tab=users', '/settings?tab=data'];
+    const wide = [];
+    for (const path of paths) {
+      await page.evaluate((p) => { history.pushState({}, '', p); window.dispatchEvent(new PopStateEvent('popstate')); }, path);
+      await page.waitForTimeout(350);
+      const bad = await page.evaluate(() => {
+        const out = [];
+        if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push(`page ${document.documentElement.scrollWidth}px`);
+        document.querySelectorAll('main *').forEach((el) => {
+          if (el.closest('[role=tablist]')) return;
+          const cs = getComputedStyle(el);
+          if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)} ${el.scrollWidth}>${el.clientWidth}`);
+        });
+        return out;
+      });
+      if (bad.length) wide.push(`${path}: ${bad.join(' | ')}`);
+    }
+    assert.deepEqual(wide, [], 'no sideways scrolling on a phone');
+    await page.evaluate(() => { history.pushState({}, '', '/payments'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    await page.waitForTimeout(400);
+    await shot('7-payments-list');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `web-${label}-7b-payments-full.png`), fullPage: true });
+    await page.evaluate(() => { history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')); });
+    await page.waitForTimeout(400);
+    step(`phone: ${paths.length} pages checked, none needs sideways scrolling`);
   }
 
   // ---- invoice theme: plain page, nothing moving behind the content

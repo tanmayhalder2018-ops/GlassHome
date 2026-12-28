@@ -3,7 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* the phone's own font: OPPO Sans on ColorOS, Roboto/Samsung One elsewhere, SF / Segoe UI on computers */
+  --font-sans: "OPPO Sans", "OPPO Sans 4.0", OPPOSans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --color-brand-50: #fffbeb;
   --color-brand-100: #fef3c7;
   --color-brand-400: #fbbf24;
@@ -12,20 +13,23 @@
   --color-brand-700: #a16207;
 }
 
+/* ColorOS Settings look: grey page, white rounded groups, thin inset dividers */
 :root {
-  --bg: #fbfbf9; --surface: #ffffff; --surface-2: #f5f4f0; --border: #e8e7e2; --border-strong: #d6d5cf; --panel: #f5f4f0;
-  --brand: #f5b301; --brand-ink: #111111; --ink: #0a0a0a;
-  --glass: #ffffff; --glass-strong: #ffffff; --glass-border: var(--border); --glass-dark: #0a0a0a;
-  --text: #111113; --text-2: #3f3f46; --text-3: #6b6b74; --ring: #18181b;
+  --bg: #f2f2f2; --surface: #ffffff; --surface-2: #ececec; --border: #ebebeb; --border-strong: #dcdcdc; --panel: #ffffff;
+  --fill: rgb(0 0 0 / .05); --fill-2: rgb(0 0 0 / .08);
+  --brand: #f5b301; --brand-ink: #111111; --accent-text: #c98a00; --ink: #111111;
+  --glass: #ffffff; --glass-strong: #ffffff; --glass-border: transparent; --glass-dark: #111111;
+  --text: #111111; --text-2: #5c5c5c; --text-3: #8a8a8a; --ring: #f5b301;
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #e87ba4; --grid: #ececee;
   color-scheme: light;
 }
 .dark {
-  --bg: #0b0b0b; --surface: #141414; --surface-2: #1d1d1d; --border: #2a2a2a; --border-strong: #3d3d3d; --panel: #1b1b1b;
-  --brand: #f5b301; --brand-ink: #111111; --ink: #000000;
-  --glass: #141414; --glass-strong: #171717; --glass-border: var(--border); --glass-dark: #000000;
-  --text: #fafafa; --text-2: #cfcfd6; --text-3: #9d9da6; --ring: #f4f4f5;
-  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181; --grid: #232327;
+  --bg: #000000; --surface: #1c1c1e; --surface-2: #2a2a2c; --border: #2c2c2e; --border-strong: #3a3a3c; --panel: #1c1c1e;
+  --fill: rgb(255 255 255 / .08); --fill-2: rgb(255 255 255 / .12);
+  --brand: #f5b301; --brand-ink: #111111; --accent-text: #f5b301; --ink: #2c2c2e;
+  --glass: #1c1c1e; --glass-strong: #1c1c1e; --glass-border: transparent; --glass-dark: #000000;
+  --text: #f2f2f2; --text-2: #b4b4b8; --text-3: #8a8a8e; --ring: #f5b301;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181; --grid: #2a2a2c;
   color-scheme: dark;
 }
 
@@ -42,50 +46,68 @@ body { padding-left: var(--sal); padding-right: var(--sar); }
 body {
   background: var(--bg); color: var(--text);
   font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
-  font-size: 14px; line-height: 1.5;
+  font-size: 15px; line-height: 1.5; overflow-x: hidden;
 }
 * { -webkit-tap-highlight-color: transparent; }
 ::selection { background: #fde68a; color: #18181b; }
+h1, h2, h3, .font-bold, .font-extrabold { letter-spacing: -0.01em; }
 
 @layer components {
-  /* invoice-style surfaces: solid, flat, rounded */
-  .glass { background: var(--glass); border: 1px solid var(--glass-border); }
+  .glass { background: var(--glass); }
   .glass-strong { background: var(--glass-strong); }
-  .card { position: relative; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
-    transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease, border-color .2s ease; }
-  .panel { background: var(--panel); border: 0; border-radius: 16px; }
-  /* small uppercase section label, as "BILLED TO" on the invoice */
-  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
-  .lift { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease; }
-  .lift:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -16px rgb(0 0 0 / .25); }
-  .lift:active { transform: translateY(0) scale(.985); }
+  /* a ColorOS settings group */
+  .card { position: relative; border-radius: 20px; background: var(--surface); min-width: 0; }
+  .panel { background: var(--surface); border-radius: 18px; }
+  .eyebrow { font-size: 12px; font-weight: 500; color: var(--text-3); }
+  .lift { transition: transform .2s cubic-bezier(.2,.8,.2,1), background-color .2s ease; }
+  .lift:active { transform: scale(.98); background: var(--surface-2); }
   .muted { color: var(--text-2); }
   .faint { color: var(--text-3); }
+  .accent { color: var(--accent-text); }
   .hairline { border-color: var(--border); }
   .surface-2 { background: var(--surface-2); }
   .input {
-    width: 100%; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border-strong);
-    background: color-mix(in srgb, var(--surface) 70%, transparent); color: var(--text); font-size: 14px; outline: none; transition: border-color .2s, box-shadow .2s, background .2s;
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 14px; border: 1.5px solid transparent;
+    background: var(--fill); color: var(--text); font-size: 15px; outline: none; transition: border-color .2s, background .2s;
   }
-  textarea.input { height: auto; padding: 9px 12px; line-height: 1.45; }
-  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent); }
+  textarea.input { height: auto; padding: 11px 14px; line-height: 1.45; }
+  .input:focus { border-color: var(--brand); background: var(--surface); }
+  .input::placeholder { color: var(--text-3); }
   .input:disabled { opacity: .55; }
-  .input[aria-invalid="true"] { border-color: #dc2626; }
-  .label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-bottom: 6px; }
-  .table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
-  .table th { text-align: left; font-weight: 700; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #0a0a0a; padding: 10px 14px; white-space: nowrap; }
+  .input[aria-invalid="true"] { border-color: #e5484d; }
+  .label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin: 0 0 6px 4px; }
+  /* list rows like the Settings app */
+  .row { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 16px; text-align: left; width: 100%; position: relative; transition: background-color .15s ease; }
+  .row:active { background: var(--fill); }
+  .row + .row::before { content: ""; position: absolute; top: 0; right: 16px; left: var(--row-inset, 62px); border-top: 1px solid var(--border); }
+  .squircle { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 10px; color: #fff; }
+  .squircle > svg { width: 18px; height: 18px; stroke-width: 2.2; }
+
+  .table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--text-3); padding: 12px 16px 8px; white-space: nowrap; border-bottom: 1px solid var(--border); }
   .table th button { color: inherit; }
-  .table thead th:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
-  .table thead th:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
-  .table { border-spacing: 0; }
-  .table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--panel) 60%, transparent); }
-  .dark .table th { background: #000; }
-  .table td { padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+  .table td { padding: 12px 16px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
   .table tbody tr:last-child td { border-bottom: 0; }
   .table tbody tr.clickable { cursor: pointer; }
-  .table tbody tr { transition: background .2s ease; }
-  .table tbody tr.clickable:hover td { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+  .table tbody tr { transition: background .15s ease; }
+  .table tbody tr.clickable:hover td, .table tbody tr.clickable:active td { background: var(--fill); }
   .num { font-variant-numeric: tabular-nums; }
+}
+
+/* Phones: every table becomes a list (one block per row, label above each value),
+   so nothing has to be scrolled sideways. Labels come from the column headings (TableWrap). */
+@media (max-width: 639px) {
+  .table, .table tbody, .table tfoot { display: block; }
+  .table thead { display: none; }
+  .table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 14px 16px; position: relative; }
+  .table tbody tr + tr::before, .table tfoot tr::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; border-top: 1px solid var(--border); }
+  .table td { display: block; padding: 0; border: 0 !important; white-space: normal; overflow-wrap: anywhere; text-align: left !important; min-width: 0; background: none !important; font-size: 14px; }
+  .table td:first-child { grid-column: 1 / -1; font-size: 15.5px; font-weight: 600; }
+  .table td:first-child p:first-child { font-weight: 600; }
+  .table td:not(:first-child)::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--text-3); margin-bottom: 1px; }
+  .table td:not([data-label]):not(:first-child), .table td[colspan] { grid-column: 1 / -1; }
+  .table td:not([data-label])::before { display: none; }
+  .table td > .flex.justify-end { justify-content: flex-start; flex-wrap: wrap; }
 }
 
 @media print {

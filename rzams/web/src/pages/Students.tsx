@@ -45,7 +45,7 @@ export default function Students() {
       <PageHeader title="Students" description={`${d.students.filter((s) => s.status === 'Active').length} active · ${d.students.length} total`}
         actions={<><Button icon={<Download className="size-4" />} onClick={exportCsv}>Export</Button><Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)} data-testid="add-student">Add student</Button></>} />
       <Card padded={false}>
-        <div className="grid gap-2 border-b border-[var(--border)] p-3 sm:grid-cols-2 lg:grid-cols-[1fr_repeat(4,160px)]">
+        <div className="grid grid-cols-2 gap-2 border-b border-[var(--border)] p-3 lg:grid-cols-[1fr_repeat(4,160px)] [&>div:first-child]:col-span-2 lg:[&>div:first-child]:col-span-1 max-sm:[&_select]:h-10 max-sm:[&_select]:text-[13.5px]">
           <SearchInput value={q} onChange={setQ} placeholder="Search name, ID, phone, parent…" />
           <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="Active">Active</option><option value="Inactive">Archived</option><option value="">All statuses</option></Select>
           <Select value={course} onChange={(e) => setCourse(e.target.value)} aria-label="Course"><option value="">All courses</option>{d.courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="__none">No course set</option></Select>

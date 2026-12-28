@@ -5,7 +5,7 @@ import { useApp, useData } from '../lib/store';
 import type { Payment } from '../lib/types';
 import { classTarget, dueSummaries, expensesByMonth, lastMonths, occurrences, revenueByMonth, upcomingDues, validPayments } from '../lib/derive';
 import { addDays, compactRupees, fmtDate, fmtTime, monthIndexOfIso, monthLabel, rupees, shortMonth } from '../lib/format';
-import { Avatar, Badge, Button, Card, EmptyState, Progress, StatCard } from '../components/ui';
+import { Avatar, Badge, Button, Card, EmptyState, ListGroup, ListRow, Progress, StatCard } from '../components/ui';
 import { Bars, HBars, Lines } from '../components/charts';
 import { InvoiceDialog, PaymentForm } from '../components/finance';
 
@@ -55,36 +55,33 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   return (
     <>
-      <section className="relative mb-5 overflow-hidden rounded-[22px] bg-[var(--ink)] p-5 text-white sm:p-7" data-testid="hero">
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-brand-500" />
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-[13px] font-medium text-white/60">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            <h1 className="mt-1 text-[26px] font-extrabold tracking-tight sm:text-[30px]">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user?.name?.split(' ')[0] || ''}</h1>
-            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Outstanding</p><p className="num text-[22px] font-bold text-brand-400">{rupees(m.outstanding)}</p></div>
-              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Collected in {monthLabel(cur).split(' ')[0]}</p><p className="num text-[22px] font-bold">{rupees(m.revenueThisMonth)}</p></div>
-              <div><p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-white/55">Classes today</p><p className="num text-[22px] font-bold">{m.classesToday}</p></div>
-            </div>
+      {/* account-style card at the top, as in the phone's Settings */}
+      <section className="card mb-4 p-4 sm:p-5" data-testid="hero">
+        <div className="flex items-center gap-3.5">
+          <img src={d.settings.logo || '/brand/rza-logo.png'} alt="" className="size-14 rounded-[18px] object-cover" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-[21px] font-semibold leading-tight">Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, {user?.name?.split(' ')[0] || ''}</h1>
+            <p className="truncate text-[13px] faint">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })} · {d.settings.academyName || 'Rhythm Zone Academy'}</p>
           </div>
-          <Button variant="brand" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay" className="self-start md:self-auto">Record payment</Button>
         </div>
+        <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--border)] rounded-2xl bg-[var(--fill)] py-3 text-center">
+          <div className="min-w-0 px-2"><p className="num truncate text-[19px] font-semibold accent">{rupees(m.outstanding)}</p><p className="truncate text-[12px] faint">Outstanding</p></div>
+          <div className="min-w-0 px-2"><p className="num truncate text-[19px] font-semibold">{rupees(m.revenueThisMonth)}</p><p className="truncate text-[12px] faint">Collected · {shortMonth(cur)}</p></div>
+          <div className="min-w-0 px-2"><p className="num truncate text-[19px] font-semibold">{m.classesToday}</p><p className="truncate text-[12px] faint">Classes today</p></div>
+        </div>
+        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPaying(true)} data-testid="dash-pay" className="mt-4 w-full sm:w-auto">Record payment</Button>
       </section>
 
-      <div className="mb-5 grid grid-cols-3 gap-2 sm:grid-cols-6" data-testid="quick-actions">
-        {[
-          { label: 'Record payment', icon: <Wallet />, tile: 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-400', onClick: () => setPaying(true) },
-          { label: 'Class dates', icon: <CalendarCheck />, tile: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400', to: '/classes' },
-          { label: 'Students', icon: <Users />, tile: 'bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400', to: '/students' },
-          { label: 'Reminders', icon: <Clock />, tile: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/60 dark:text-yellow-400', to: '/reminders' },
-          { label: 'Invoices', icon: <BadgeIndianRupee />, tile: 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400', to: '/invoices' },
-          { label: 'Schedule', icon: <CalendarDays />, tile: 'bg-teal-100 text-teal-700 dark:bg-teal-950/60 dark:text-teal-400', to: '/schedule' },
-        ].map((q) => {
-          const inner = <><span className={`flex size-12 items-center justify-center rounded-2xl [&>svg]:size-[22px] ${q.tile}`}>{q.icon}</span><span className="text-[12px] font-semibold leading-tight">{q.label}</span></>;
-          const cls = 'panel lift flex flex-col items-center gap-2 px-1 py-3 text-center';
-          return q.to ? <Link key={q.label} to={q.to} className={cls}>{inner}</Link> : <button key={q.label} onClick={q.onClick} className={cls}>{inner}</button>;
-        })}
-      </div>
+      <ListGroup className="mb-5" title="Quick actions">
+        <div data-testid="quick-actions" className="sm:grid sm:grid-cols-2">
+          <ListRow icon={<Wallet />} tone="violet" title="Record payment" sub="Collect a fee, share the invoice" onClick={() => setPaying(true)} />
+          <ListRow icon={<CalendarCheck />} tone="green" title="Class dates" sub={`${m.classesToday} today · ${m.classesThisMonth} this month`} onClick={() => nav('/classes')} />
+          <ListRow icon={<Users />} tone="blue" title="Students" sub={`${m.active.length} active`} onClick={() => nav('/students')} />
+          <ListRow icon={<Clock />} tone="orange" title="Reminders" sub={m.dues.length ? `${m.dues.length} student(s) with dues` : 'No dues'} onClick={() => nav('/reminders')} />
+          <ListRow icon={<BadgeIndianRupee />} tone="red" title="Invoices" sub={`${m.valid.length} issued`} onClick={() => nav('/invoices')} />
+          <ListRow icon={<CalendarDays />} tone="teal" title="Schedule" sub={`${m.occToday.length} class(es) today`} onClick={() => nav('/schedule')} />
+        </div>
+      </ListGroup>
 
       {!d.meta.setupDone && isAdmin && (
         <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
@@ -92,7 +89,8 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="kpis">
+      <p className="mb-2 px-4 text-[13px] faint">Overview</p>
+      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4" data-testid="kpis">
         <StatCard label="Total students" value={d.students.length} sub={`${m.active.length} active · ${m.inactive} inactive`} icon={<Users />} onClick={() => nav('/students')} />
         <StatCard label="Active students" value={m.active.length} icon={<UserCheck />} tone="green" sub={`${m.inactive} archived`} onClick={() => nav('/students')} />
         <StatCard label="New admissions" value={m.newAdmissions} icon={<UserPlus />} tone="violet" sub={`in ${monthLabel(cur)}`} />
