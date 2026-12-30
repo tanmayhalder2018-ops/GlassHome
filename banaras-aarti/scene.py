@@ -3,6 +3,7 @@ import math
 import numpy as np
 import bpy
 from mathutils import Matrix, Vector, Quaternion, noise as mnoise
+import characters as people
 
 FPS, FRAMES = 24, 480
 SHOTS = [(1, 144), (145, 264), (265, 360), (361, 480)]
@@ -273,47 +274,6 @@ def lathe(name, prof, mat, coll=None, n=24, at=(0, 0, 0), ribs=0, rib=0.0):
     return loft(name, rings, mat, coll)
 
 
-def evaluated(o, name, mat, coll):
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(dg))
-    me.name = name
-    me.materials.clear()
-    me.materials.append(mat)
-    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-    r = bpy.data.objects.new(name, me)
-    if coll is not False:
-        (coll or bpy.context.scene.collection).objects.link(r)
-    bpy.data.objects.remove(o)
-    return r
-
-
-def blob(name, caps, mat, coll=None, voxel=.018, smooth=6):
-    """Organic mesh: union of tapered capsules, voxel-remeshed and smoothed."""
-    V, F = [], []
-    nseg = 14
-    for a, b, ra, rb in caps:
-        a, b = Vector(a), Vector(b)
-        d = b - a
-        q = Vector((0, 0, 1)).rotation_difference(d) if d.length > 1e-6 else Quaternion()
-        L = d.length
-        prof = [(ra * math.sin(t), -ra * math.cos(t)) for t in np.linspace(.08, math.pi / 2, 6)]
-        prof += [(rb * math.cos(t), L + rb * math.sin(t)) for t in np.linspace(0, math.pi / 2 - .08, 6)]
-        k = len(V)
-        for r, z in prof:
-            V += [a + q @ Vector((r * math.cos(TAU * j / nseg), r * math.sin(TAU * j / nseg), z)) for j in range(nseg)]
-        m = len(prof)
-        F += [(k + i * nseg + j, k + i * nseg + (j + 1) % nseg, k + (i + 1) * nseg + (j + 1) % nseg, k + (i + 1) * nseg + j)
-              for i in range(m - 1) for j in range(nseg)]
-        F += [[k + j for j in range(nseg)][::-1], [k + (m - 1) * nseg + j for j in range(nseg)]]
-    o = mesh_obj("tmp", V, F, mat)
-    r = o.modifiers.new("r", "REMESH")
-    r.mode, r.voxel_size = "VOXEL", voxel
-    s = o.modifiers.new("s", "SMOOTH")
-    s.iterations, s.factor = smooth, .5
-    bpy.context.view_layer.update()
-    return evaluated(o, name, mat, coll)
-
-
 def join(name, objs, coll):
     """Merge objects (keeping materials) into one mesh object."""
     V, F, M, S, mats = [], [], [], [], []
@@ -408,6 +368,14 @@ def instancer(name, coll, pts, rot=None, scale=None, idx=None, mode="static", pa
         link(ng, fm("MULTIPLY", t, speed), nz.inputs["W"])
         jig = vm("SCALE", vm("SUBTRACT", nz.outputs["Color"], (.5, .5, .5)), amp)
         r = vm("ADD", r, jig)
+        if mode == "crowd":                     # slight squash and stretch, out of step from person to person
+            c4 = N.new("ShaderNodeCombineXYZ")
+            sq = fm("MULTIPLY", fm("SINE", fm("MULTIPLY_ADD", t, 1.9, ph)), .012)
+            thin = fm("MULTIPLY_ADD", sq, -.5, 1)
+            link(ng, thin, c4.inputs[0])
+            link(ng, thin, c4.inputs[1])
+            link(ng, fm("ADD", sq, 1), c4.inputs[2])
+            sc = vm("MULTIPLY", sc, c4.outputs[0])
         if mode == "flame":
             c2 = N.new("ShaderNodeCombineXYZ")
             c2.inputs[0].default_value = c2.inputs[1].default_value = 1
@@ -474,19 +442,7 @@ def materials():
     M.wood = pbr("wood", "wood", 1.4)
     M.redcloth = pbr("redcloth", "silk", .7, (.55, .03, .02), sheen=.4)
     M.saffron = pbr("saffron", "silk", .45, (.95, .30, .03), sheen=.4)
-    M.dhoti = pbr("dhoti", "silk", .45, (.95, .80, .52), sheen=.3)
-    M.sash = pbr("sash", "silk", .3, (.70, .04, .03), sheen=.4)
-    M.cloth = pbr("cloth", "silk", .5, sheen=.3, colours=[
-        (.62, .08, .05), (.80, .36, .05), (.75, .70, .60), (.10, .16, .36), (.55, .10, .28), (.10, .28, .20),
-        (.85, .60, .12), (.45, .40, .38), (.28, .10, .30), (.70, .22, .10)])
     M.umbrella = pbr("umbrella", "silk", 1.1, colours=[(.95, .42, .08), (.80, .10, .04), (.90, .72, .35)], sheen=.2)
-    M.skin = plain("skin", (.36, .185, .105), .48, .12)
-    M.skins = plain("skins", (.3, .16, .1), .5, 0, [(.36, .19, .11), (.27, .135, .08), (.42, .24, .15), (.20, .10, .06)])
-    M.hair = plain("hair", (.012, .009, .008), .62)
-    M.eye = plain("eye", (.02, .012, .01), .55)
-    M.lip = plain("lip", (.20, .06, .045), .45)
-    M.white = plain("white", (.75, .72, .68), .3)
-    M.tilak = plain("tilak", (.75, .06, .02), .5)
     M.clay = plain("clay", (.40, .13, .055), .75)
     M.leaf = plain("leaf", (.06, .11, .025), .5)
     M.marigold = plain("marigold", (1, .3, .01), .6, 0, [(1, .22, .008), (1, .42, .015), (.95, .30, .01)])
@@ -496,7 +452,7 @@ def materials():
     M.bulb = glow("bulb", (1, .50, .16), 4.5)
     M.colbulb = glow("colbulb", (1, .5, .2), 5, colours=[(1, .5, .16), (1, .28, .05), (1, .62, .25), (1, .5, .16), (.95, .1, .05), (.25, .9, .25)])
     M.window = glow("window", (1, .5, .17), .8, colours=[(1, .5, .17), (.9, .38, .1), (.55, .25, .08), (1, .62, .3)])
-    M.phone = glow("phone", (.6, .75, 1), 1.6)
+    people.materials(new_mat, TEX)
 
 
 def flower(name, r, mat, coll, n=12, m=6):
@@ -564,88 +520,9 @@ def prototypes():
     window_protos()
 
 
-def head(coll=False, skin=None, dz=0, detail=False, hairstyle=0):
-    """Head centred on the neck joint at origin+dz, facing -y."""
-    skin = skin or M.skins
-    vx = .007 if detail else .014
-    z = dz
-    caps = [((0, .012, .155 + z), (0, -.012, .15 + z), .088, .084), ((0, -.035, .10 + z), (0, -.05, .065 + z), .062, .042),
-            ((0, 0, -.03 + z), (0, .005, .07 + z), .052, .05),
-            ((0, -.088, .140 + z), (0, -.106, .100 + z), .011, .016),
-            ((-.084, .01, .115 + z), (-.086, .012, .14 + z), .013, .017), ((.084, .01, .115 + z), (.086, .012, .14 + z), .013, .017),
-            ((-.028, -.082, .158 + z), (.028, -.082, .158 + z), .014, .014), ((-.02, -.088, .073 + z), (.02, -.088, .073 + z), .011, .011),
-            ((-.045, -.055, .11 + z), (-.045, -.05, .12 + z), .028, .028), ((.045, -.055, .11 + z), (.045, -.05, .12 + z), .028, .028)]
-    parts = [blob("head", caps, skin, False, vx, 4 if detail else 2)]
-    if hairstyle < 2:
-        h = [((0, .02, .175 + z), (0, .025, .165 + z), .094, .092), ((0, .045, .13 + z), (0, .05, .10 + z), .075, .055)]
-        if hairstyle == 1:
-            h.append(((0, .11, .12 + z), (0, .12, .10 + z), .042, .042))
-        if detail:                          # shikha tuft
-            h.append(((0, .088, .20 + z), (.006, .118, .12 + z), .015, .008))
-        parts.append(blob("hair", h, M.hair, False, vx * 1.3, 3))
-    if detail:
-        for s in (-1, 1):
-            parts.append(blob("eye", [((s * .032, -.088, .140 + z), (s * .038, -.086, .140 + z), .0085, .0085)], M.eye, False, .003, 1))
-            parts.append(blob("brow", [((s * .018, -.0965, .167 + z), (s * .05, -.084, .163 + z), .003, .002)], M.hair, False, .002, 1))
-        for dz_, w_ in ((.064, .016), (.072, .020)):
-            parts.append(blob("lip", [((-w_, -.093, dz_ + z), (w_, -.093, dz_ + z), .0062, .0062)], M.lip, False, .003, 1))
-        parts.append(blob("tilak", [((0, -.094, .165 + z), (0, -.081, .205 + z), .006, .005)], M.tilak, False, .002, 1))
-    return parts
-
-
 def crowd_protos():
     M.c_sit, M.c_stand = proto("p_sit"), proto("p_stand")
-    sway = [(-.05, 0), (.04, .02), (0, -.03), (.02, .03)]
-    for v, (lx, ly) in enumerate(sway):
-        t = (lx, ly - .02, .50)
-        c = [((-.24, -.16, .09), (.02, -.24, .08), .085, .07), ((.24, -.16, .09), (-.02, -.24, .08), .085, .07),
-             ((-.10, 0, .10), (-.25, -.16, .10), .11, .085), ((.10, 0, .10), (.25, -.16, .10), .11, .085),
-             ((0, .03, .12), (lx * .5, .02, .32), .15, .125), ((lx * .5, .02, .32), t, .13, .115),
-             ((lx - .15, ly, .50), (lx + .15, ly, .50), .062, .062)]
-        up = v == 1
-        arms = []
-        for s in (-1, 1):
-            sh = (lx + s * .18, ly, .49)
-            el = (lx + s * .22, ly - .10, .28) if not up else (lx + s * .17, ly - .16, .33)
-            ha = (lx + s * .10, -.24, .20) if not up else (lx + s * .012, ly - .25, .50)
-            if v == 3 and s == 1:
-                el, ha = (lx + .22, ly - .20, .45), (lx + .10, ly - .32, .62)
-            c.append((sh, el, .055, .045))
-            c.append((el, tuple(np.array(el) * .4 + np.array(ha) * .6), .046, .038))
-            arms.append((el, ha, .032, .028))
-        parts = [blob("robe", c, M.cloth, False, .024, 4), blob("arms", arms, M.skins, False, .014, 2)]
-        if v == 3:
-            ph = boxes("ph", [(-.036, .036, -.004, .004, 0, .14)], M.dark, False, 0)
-            sc = boxes("sc", [(-.032, .032, .0045, .006, .006, .134)], M.phone, False, 0)
-            for q in (ph, sc):
-                q.matrix_basis = Matrix.Translation((lx + .08, ly - .34, .60))
-                parts.append(q)
-        hd = head(dz=0, hairstyle=v % 2 if v != 2 else 0)
-        for q in hd:
-            q.matrix_basis = Matrix.Translation((lx, ly - .02, .585))
-        parts += hd
-        if v == 2:      # sari drawn over the head
-            parts.append(blob("veil", [((lx, .03, .77), (lx, .06, .62), .108, .115), ((lx, .05, .62), (lx, .04, .42), .12, .15)], M.cloth, False, .02, 4))
-        join(f"{v}_sit", parts, M.c_sit)
-    for v in range(3):
-        c = [((-.09, 0, .10), (-.08, 0, .85), .095 if v == 1 else .075, .12), ((.09, 0, .10), (.08, 0, .85), .095 if v == 1 else .075, .12),
-             ((0, 0, .85), (0, 0, 1.12), .15, .14), ((0, 0, 1.12), (0, 0, 1.33), .145, .12), ((-.15, 0, 1.36), (.15, 0, 1.36), .065, .065)]
-        if v == 1:
-            c.append(((0, 0, .15), (0, 0, .8), .17, .15))
-        arms = []
-        for s in (-1, 1):
-            sh, el = (s * .19, 0, 1.35), (s * .25, -.03, 1.08)
-            ha = (s * .02, -.24, 1.24) if v == 1 else (s * .20, -.16, .92)
-            c += [(sh, el, .058, .048)]
-            arms.append((el, ha, .038, .03))
-        parts = [blob("robe", c, M.cloth, False, .026, 4), blob("arms", arms, M.skins, False, .015, 2)]
-        hd = head(hairstyle=v % 2)
-        for q in hd:
-            q.matrix_basis = Matrix.Translation((0, -.01, 1.45))
-        parts += hd
-        if v == 1:
-            parts.append(blob("veil", [((0, .035, 1.635), (0, .06, 1.48), .108, .115), ((0, .05, 1.48), (0, .05, 1.0), .13, .15)], M.cloth, False, .022, 4))
-        join(f"{v}_stand", parts, M.c_stand)
+    people.crowd_protos(M.c_sit, M.c_stand, FRAMES + 1, FPS)
 
 
 def arch_profile(w, h, n=14, foil=0.0):
@@ -885,21 +762,17 @@ def crowd():
                     P.append((x + rng.normal(0, .08), 4.75 + r * .75, .5))
     P = np.array(P)
     R = np.c_[np.zeros((len(P), 2)), rng.normal(0, .28, len(P)) + np.arctan2(P[:, 0], 30) * -1]
-    instancer("crowd_sitting", M.c_sit, P, R, .92 + .2 * rng.random(len(P)), mode="crowd", idx=rng.choice(4, len(P), p=[.36, .24, .28, .12]))
+    instancer("crowd_sitting", M.c_sit, P, R, .92 + .2 * rng.random(len(P)), mode="crowd", idx=people.pick(rng.choice(4, len(P), p=[.36, .24, .28, .12])))
     Q = [(x, 19.6 + rng.random() * 3, 5.5) for x in np.arange(-34, 34, .42)]
     Q += [(s * (20.8 + rng.random() * 13), .9 + rng.random() * 5, .5) for s in (-1, 1) for _ in range(34)]
     Q += [(s * (21.2 + rng.random() * 12), 7.3 + .6 * j, .75 + .25 * j) for s in (-1, 1) for j in range(20) for _ in range(4)]
     Q = np.array(Q)
     rz = np.where(Q[:, 1] < 19, -np.sign(Q[:, 0]) * .8 * (Q[:, 1] < 7), 0) + rng.normal(0, .35, len(Q))
-    instancer("crowd_standing", M.c_stand, Q, np.c_[np.zeros((len(Q), 2)), rz], .93 + .16 * rng.random(len(Q)), mode="crowd")
+    instancer("crowd_standing", M.c_stand, Q, np.c_[np.zeros((len(Q), 2)), rz], .93 + .16 * rng.random(len(Q)), idx=people.pick(rng.integers(0, 3, len(Q))), mode="crowd")
     print("people", len(P) + len(Q))
 
 
 # ---------------------------------------------------------------- priests
-def limb(name, L, r0, r1, mat):
-    return blob(name, [((0, 0, 0), (0, 0, L), r0, r1)], mat, False, .012, 3)
-
-
 def lamp_mesh():
     """Five-tier brass aarti lamp; origin at the grip."""
     tiers = [(.150, .13, 14), (.120, .205, 11), (.092, .275, 8), (.064, .34, 6), (.022, .40, 1)]
@@ -913,53 +786,6 @@ def lamp_mesh():
             a = TAU * j / n + z * 9
             pts.append((r * .97 * math.cos(a) * (n > 1), r * .97 * math.sin(a) * (n > 1), z + .008))
     return lathe("aarti_lamp", prof, M.brass, False, 40), pts
-
-
-def priest_statics():
-    parts = []
-    c = [((0, 0, .93), (0, .005, 1.12), .145, .135), ((0, .005, 1.12), (0, -.005, 1.30), .14, .15), ((-.09, 0, 1.36), (.09, 0, 1.36), .095, .095),
-         ((-.17, 0, 1.385), (.17, 0, 1.385), .06, .06), ((-.05, 0, .90), (.05, 0, .90), .10, .10)]
-    parts.append(blob("kurta", c, M.saffron, False, .012, 5))
-    rings, n = [], 96
-    for i in range(29):
-        t = i / 28
-        z = 1.0 - .93 * t
-        rings.append([])
-        for j in range(n):
-            a = TAU * j / n
-            front = max(0, -math.sin(a)) ** 2
-            pl = (.008 + .020 * t) * math.sin(15 * a + 1.2 * math.sin(3 * a) + t * .7) + front * .012 * math.sin(38 * a)
-            rx, ry = .150 + .085 * t ** .8, .142 + .045 * t ** .8
-            rings[-1].append(((rx + pl) * math.cos(a), (ry + pl) * math.sin(a), z + .012 * math.sin(5 * a) * t))
-    parts.append(loft("dhoti", rings, M.dhoti, False))
-    for s in (-1, 1):
-        parts.append(blob("foot", [((s * .09, .05, .035), (s * .10, -.13, .025), .042, .034)], M.skin, False, .012, 3))
-    # silk stole over the left shoulder, falling front and back
-    path = [(.17, -.17, .82), (.165, -.172, .95), (.155, -.170, 1.08), (.145, -.168, 1.22), (.13, -.135, 1.36), (.125, -.03, 1.462), (.125, .06, 1.455),
-            (.13, .13, 1.36), (.13, .165, 1.2), (.135, .175, 1.0), (.14, .185, .8), (.14, .19, .62)]
-    rib = []
-    for p in path:
-        rib.append([(p[0] + (u - .5) * .15, p[1] + (.010 * math.sin(u * 22) - .004) * (1 if p[1] < 0 else -1), p[2]) for u in np.linspace(0, 1, 15)])
-    s = loft("stole", rib, M.sash, False, closed=False, cap=False)
-    parts.append(s)
-    # waistband and marigold mala
-    parts.append(lathe("belt", [(.158, .95), (.166, .965), (.166, 1.02), (.158, 1.035)], M.sash, False, 40))
-    for k in range(34):
-        a = TAU * k / 34
-        x, up = .115 * math.sin(a), math.cos(a)
-        z = 1.29 + .165 * up
-        y = -.165 - .012 * (1 - up) if up < .45 else -.165 + (up - .45) * .32
-        f = flower("m", .02, M.marigold, False)
-        f.matrix_basis = Matrix.Translation((x, y, z))
-        parts.append(f)
-    hd = head(skin=M.skin, detail=True)
-    for q in hd:
-        q.matrix_basis = Matrix.Translation((0, -.012, 1.465))
-    return join("priest_body", parts + hd, False)
-
-
-def aim(a, b):
-    return Vector((0, 0, 1)).rotation_difference(Vector(b) - Vector(a))
 
 
 def ik(S, T, l1, l2, pole):
@@ -985,10 +811,12 @@ def key(o, f, loc=None, q=None):
 
 
 def priests():
-    body = priest_statics()
-    L1, L2 = .30, .28
-    me = dict(body=body.data, up=limb("upper", L1, .058, .05, M.saffron).data, fo=limb("fore", L2, .040, .029, M.skin).data,
-              hand=blob("hand", [((0, -.01, -.035), (0, -.01, .035), .030, .030), ((.02, -.03, -.02), (.02, -.03, .03), .014, .014), ((-.012, .01, .02), (-.02, -.02, .045), .013, .011)], M.skin, False, .008, 3).data)
+    L1, L2 = .30, .28                       # reach that shapes the lamp's path
+    HR, HL = np.array([-.10, -.41, 1.38]), np.array([.27, -.33, 1.27])      # hands at rest, mid-swing
+    casting = {}
+    for kind in sorted(set(people.CAST)):
+        parts, piv = people.make_priest(kind, HR, HL)
+        casting[kind] = (people.assemble("priest_" + kind, parts, False), piv)
     lm, flames = lamp_mesh()
     bell = lathe("bell", [(.004, .10), (.012, .09), (.010, .02), (.013, .0), (.026, -.012), (.036, -.05), (.052, -.085), (.049, -.085), (.03, -.05), (.004, -.02)], M.brass, False, 28)
     scene = bpy.context.scene.collection
@@ -1005,14 +833,13 @@ def priests():
             o.parent = root
             o.rotation_mode = "QUATERNION"
             return o
-        part("body", me["body"])
-        ur, fr, hr, ul, fl_, hl = (part(n, me[k]) for n, k in (("ur", "up"), ("fr", "fo"), ("hr", "hand"), ("ul", "up"), ("fl", "fo"), ("hl", "hand")))
         lamp, bl = part("lamp", lm.data), part("bell", bell.data)
         fo = instancer(f"lamp_flames{i}", M.c_flame, flames, mode="flame", parent=lamp, scale=.85 + .3 * rng.random(len(flames)))
         gl = light(f"lamp_light{i}", "POINT", (0, 0, .47), 26, AMBER, .09)
         gl.parent = lamp
         M.lamps.append(lamp)
         lag = rng.normal(0, .035)
+        hands, ws, ts = dict(r=[], l=[]), [], []
         for f in range(1, FRAMES + 2):
             t = f / FPS + lag
             w = TAU * t / 3.2
@@ -1022,22 +849,29 @@ def priests():
             sway = .035 * math.sin(w)
             key(root, f, (x + .02 * math.sin(w), PY, PZ), Quaternion((0, 0, 1), .12 * math.sin(w)) @ Quaternion((0, 1, 0), sway * .6))
             e, h = ik((-.20, -.01, 1.385), T, L1, L2, (-.75, .25, -.9))
-            key(ur, f, (-.20, -.01, 1.385), aim((-.20, -.01, 1.385), e))
-            key(fr, f, e, aim(e, h))
-            key(hr, f, h, Quaternion((0, 0, 1), .3))
             lean = Quaternion((0, 1, 0), vel.x * .28) @ Quaternion((1, 0, 0), .08)
             key(lamp, f, h + Vector((0, -.022, .01)), lean)
+            rq, ro = root.rotation_quaternion.copy(), root.location - Vector((x, PY, PZ))
+            grip = Vector((0, -.022, .01))      # the fist turns with the lamp about its handle
+            hands["r"].append((ro + rq @ (h + grip - lean @ grip), rq @ lean))
+            ws.append(w)
+            ts.append(t)
             ring = .32 * math.sin(TAU * 3.1 * t)
             B = Vector((.27 + .02 * ring, -.33, 1.27 + .03 * math.sin(w * 2)))
             e, h = ik((.20, -.01, 1.385), B, L1, L2, (.7, .3, -1))
-            key(ul, f, (.20, -.01, 1.385), aim((.20, -.01, 1.385), e))
-            key(fl_, f, e, aim(e, h))
             q = Quaternion((0, 1, 0), ring)
-            key(hl, f, h, q)
+            hands["l"].append((ro + rq @ h, rq @ q))
             key(bl, f, h + q @ Vector((0, -.02, -.045)), q)
             if f % 2 == 1:
                 gl.data.energy = 26 * (.86 + .28 * mnoise.noise((i * 9.1, t * 5, 0)) + .06)
                 gl.data.keyframe_insert("energy", frame=f)
+        src, piv = casting[people.CAST[i]]
+        body = src.copy()
+        scene.objects.link(body)
+        arm = people.rig(f"priest_rig{i}", piv)
+        body.location = arm.location = (x, PY, PZ)
+        people.bind(body, arm)
+        people.animate_priest(arm, piv, hands, ws, ts, 10 + i, FPS)
         # incense burner with rising smoke
         for s in (-1, 1):
             px, py = x + s * .78, PY + .1
@@ -1080,8 +914,8 @@ def boat(i, x, y, rz, L=5.6):
     th.parent = root
     pts = [(u + rng.normal(0, .05), s * .32, .37) for u in (-1.5, -.6, .3, 1.2) for s in (-1, 1) if rng.random() < .85]
     face = math.pi - rz                     # everyone looks toward the ghat
-    instancer(f"boat_people{i}", M.c_sit, pts, [(0, 0, face + rng.normal(0, .25)) for _ in pts], np.full(len(pts), .95), mode="crowd", parent=root)
-    instancer(f"boatman{i}", M.c_stand, [(-2.15, 0, .42)], [(0, 0, face)], mode="crowd", parent=root)
+    instancer(f"boat_people{i}", M.c_sit, pts, [(0, 0, face + rng.normal(0, .25)) for _ in pts], np.full(len(pts), .95), idx=people.pick(rng.integers(0, 4, len(pts))), mode="crowd", parent=root)
+    instancer(f"boatman{i}", M.c_stand, [(-2.15, 0, .42)], [(0, 0, face)], idx=people.pick(rng.integers(0, 3, 1)), mode="crowd", parent=root)
     lantern = instancer(f"lantern{i}", M.c_bulb, [(2.45, 0, .98)], scale=[2.4], parent=root)
     g = light(f"boatlight{i}", "POINT", (2.35, 0, 1.0), 9, WARM, .05)
     g.parent = root

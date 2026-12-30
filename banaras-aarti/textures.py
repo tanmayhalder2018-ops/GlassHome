@@ -103,3 +103,54 @@ def wood():
 
 for f in (stone, plaster, silk, brass, wood):
     f()
+
+
+# ---- character fabrics, added after the scene's maps so that those come out exactly as before
+def threads(n, twill=0):
+    """Over-under weave of round threads, n per tile."""
+    u, v = X * n, Y * n
+    over = (np.floor(u) + np.floor(v) * (1 + twill)) % (2 + twill) == 0
+    warp, weft = np.abs(np.sin(np.pi * u)), np.abs(np.sin(np.pi * v))
+    return np.where(over, warp * (.7 + .3 * weft), weft * (.7 + .3 * warp) * .8)
+
+
+def cotton():
+    """Block-printed cotton: small flowers in a half-drop repeat."""
+    w, slub, fold = threads(160), noise(.7, 8, 300, (.15, 1.5)), noise(2, 1, 10)
+    c = 6
+    cx, cy = (X * c) % 1 - .5, (Y * c + (np.floor(X * c) % 2) * .5) % 1 - .5
+    r, th = np.hypot(cx, cy), np.arctan2(cy, cx)
+    petal = 1 - smooth(-.02, .02, r - (.085 + .05 * np.cos(6 * th)))
+    ring = 1 - smooth(.0, .018, np.abs(r - .19) - .006)
+    dots = 1 - smooth(.0, .02, np.hypot((cx + .5) % 1 - .5, (cy + .5) % 1 - .5) - .035)
+    m = np.clip(petal + ring * (np.cos(12 * th) > 0) + dots, 0, 1) * (.8 + .2 * w)
+    a = mix(np.ones(3) * .86, (1.0, .93, .66), m) * (.74 + .22 * w + .08 * slub)[..., None]
+    a = mix(a, np.array([.62, .30, .22]) * .8, (1 - smooth(.02, .05, r)) * .8)
+    save("cotton", a, .55 + .35 * slub - .25 * m, w * .035 + slub * .05 + fold * .35, 5)
+
+
+def khadi():
+    """Handspun: thick uneven threads and a fine self stripe."""
+    w, slub, fold = threads(110), noise(.6, 6, 300, (.1, 1.8)), noise(2, 1, 10)
+    stripe = smooth(.86, .96, np.sin(X * 2 * np.pi * 16) * .5 + .5)
+    a = np.ones((N, N, 3)) * (.78 + .16 * w + .12 * slub)[..., None] * (1 - .10 * stripe[..., None])
+    save("khadi", a, .45 + .45 * slub, w * .06 + slub * .07 + fold * .3, 5)
+
+
+def print_():
+    """Twill with a running diamond border and small paisley-like drops."""
+    w, fold = threads(140, 1), noise(2, 1, 10)
+    c = 8
+    cx, cy = (X * c) % 1 - .5, (Y * c) % 1 - .5
+    row = np.floor(Y * c) % 4
+    dia = 1 - smooth(-.02, .02, np.abs(cx) + np.abs(cy) - .26)
+    dia -= 1 - smooth(-.02, .02, np.abs(cx) + np.abs(cy) - .13)
+    drop = 1 - smooth(-.02, .02, np.hypot(cx * 1.5, cy) - .16 * (1 - cy * 1.6))
+    line = 1 - smooth(.0, .03, np.abs(np.abs(cy) - .42) - .02)
+    m = np.clip(np.where(row == 0, dia + line, np.where((row == 2) & (np.floor(X * c) % 2 == 0), drop, 0)), 0, 1)
+    a = mix(np.ones(3) * .85, (1.35, 1.0, .55), m) * (.74 + .26 * w)[..., None]
+    save("print", a, .60 + .2 * w - .3 * m, w * .035 + m * .04 + fold * .35, 5)
+
+
+for f in (cotton, khadi, print_):
+    f()
