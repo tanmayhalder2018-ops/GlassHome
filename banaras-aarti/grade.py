@@ -163,6 +163,7 @@ if __name__ == "__main__":
             for i in range(0, len(files), 16):
                 for _, b in ex.map(work, files[i:i + 16]):
                     p.stdin.write(b)
+            ex.shutdown()                       # forked workers hold a copy of the pipe; ffmpeg sees no EOF until they exit
             p.stdin.close()
             sys.exit(p.wait())
         from PIL import Image
