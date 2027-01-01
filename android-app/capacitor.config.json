@@ -1,0 +1,8 @@
+{
+  "appId": "com.tanmayhalder.chordsathi",
+  "appName": "ChordSathi",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0c1524"
+  }
+}

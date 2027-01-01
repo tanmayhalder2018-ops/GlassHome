@@ -236,11 +236,41 @@ body.has-mini{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 .howto ol{margin:10px 0 0 18px;padding:0;display:grid;gap:4px}
 .howto b{color:var(--fg)}
 
-/* Pro */
-.trialbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:var(--r-md);background:var(--accent-soft);border:1px solid var(--line);font-size:13.5px;font-weight:600}
-#proBtn.pro{color:var(--accent);border-color:var(--accent)}
+/* YouTube connect */
+.yt-card{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.yt-bar{display:flex;gap:8px;align-items:center}
+.yt-input{flex:1;min-width:0;height:42px;padding:0 13px;border-radius:var(--r-sm);border:1px solid var(--line);
+  background:var(--surface-2);color:var(--fg);font-size:14px;transition:border-color .15s,background .15s}
+.yt-input::placeholder{color:var(--muted)}
+.yt-input:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+.yt-msg{font-size:13px;color:var(--muted);margin:0}
+.yt-msg.err{color:var(--danger);margin:0}
+.yt-stage{display:flex;flex-direction:column;gap:10px}
+.yt-frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--r-md);overflow:hidden;
+  background:#000;border:1px solid var(--line)}
+.yt-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.yt-title{flex:1;min-width:0;font:600 13.5px/1.3 var(--f-body);color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yt-status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);font:500 12px var(--f-mono);color:var(--muted);white-space:nowrap}
+.yt-status.live{background:var(--accent-soft);border-color:var(--accent);color:var(--fg)}
+.yt-status.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.btn.yt-btn{background:#dc2626;border-color:#dc2626;color:#fff}
+.btn.yt-btn:hover{filter:brightness(1.08);border-color:#dc2626}
+.yt-note{margin:10px 0 0;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);
+  border:1px solid var(--line);font-size:13px;color:var(--muted);line-height:1.45}
+.yt-note b{color:var(--fg)}
+.live-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.live-chip{cursor:pointer}
+.live-chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.live-chip.active .t{color:var(--accent-ink);opacity:.75}
+@media (max-width:520px){
+  .yt-bar{flex-wrap:wrap}
+  .yt-bar .yt-input{flex-basis:100%}
+  .yt-bar .btn{flex:1}
+}
+
 @media (max-width:440px){ #installBtn span{display:none} #installBtn{width:34px;padding:0} }
-body.locked .wrap{filter:blur(4px);pointer-events:none;user-select:none}
 .modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow:auto;
   background:rgba(10,10,12,.55);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
 .pcard{position:relative;width:100%;max-width:460px;margin:auto 0;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px}
@@ -250,31 +280,13 @@ body.locked .wrap{filter:blur(4px);pointer-events:none;user-select:none}
 .phead p{margin:0;font-size:14px;text-wrap:balance}
 .pcrown{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink)}
 .pcrown .i{width:24px;height:24px}
-.pstatus{padding:10px 12px;border-radius:var(--r-sm);background:var(--note-soft);font-size:13.5px}
-.perks{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:14px}
-.perks li{display:flex;gap:9px;align-items:flex-start}
-.perks .i{color:var(--good);margin-top:2px}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.plan{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 12px 12px;border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--surface-2);color:var(--fg);cursor:pointer;text-align:left}
-.plan.on{border-color:var(--accent);background:var(--accent-soft)}
-.plan .pn{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.plan .pp{font:800 26px/1.1 var(--f-display)}
-.plan .pd{font-size:12px;color:var(--muted)}
-.plan .ptag{position:absolute;top:-10px;right:10px;padding:2px 8px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700}
 .steps{margin:0;padding-left:22px;display:grid;gap:12px;font-size:14px}
 .steps li{display:flex;flex-direction:column;gap:8px}
 .steps li::marker{font-weight:700;color:var(--accent)}
 .btn.wide{width:100%}
 #instSteps li{display:list-item;line-height:1.55}
-.qrrow{display:flex;gap:12px;align-items:center}
-.qr{flex:none;background:#fff;border-radius:10px;padding:6px;line-height:0}
-.qr:empty{display:none}
-.qr svg{width:120px;height:120px;display:block}
 .small{font-size:12.5px}
 code{font-family:var(--f-mono);font-size:12.5px;word-break:break-all}
-.pinput{width:100%;height:40px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface-2);color:var(--fg);padding:0 12px;font-size:14px}
-.codebox{display:flex;gap:8px}
-.codebox .pinput{flex:1;min-width:0;font-family:var(--f-mono);font-size:12.5px}
 #codeMsg{margin:0;min-height:1em}
 #codeMsg.ok{color:var(--good)} #codeMsg.bad{color:var(--danger)}
 
@@ -320,9 +332,10 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
   <symbol id="i-piano" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v9M12 4v9M16 4v9M8 13v7M12 13v7M16 13v7"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
-  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+  <symbol id="i-youtube" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2.5-2.5a5 5 0 0 0-7-7L11.5 5.5"/><path d="M14 11a5 5 0 0 0-7.5-.5L4 13a5 5 0 0 0 7 7l1.5-1.5"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -342,11 +355,8 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
     </div>
     <div class="spacer"></div>
     <button class="btn sm" id="installBtn" aria-label="Install app"><svg class="i"><use href="#i-download"/></svg><span>Install</span></button>
-    <button class="btn sm" id="proBtn"><svg class="i"><use href="#i-crown"/></svg><span>Pro</span></button>
     <button class="btn icon" id="themeBtn" aria-label="Theme: system" title="Theme: system"><svg class="i"><use href="#i-auto"/></svg></button>
   </header>
-
-  <div class="trialbar hidden" id="trialBar"><span id="trialText"></span><button class="btn sm primary" id="trialBuy">Subscribe</button></div>
 
   <div class="bar">
     <div class="seg mode" role="tablist" aria-label="Mode">
@@ -434,12 +444,42 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
 
   <!-- LIVE MODE -->
   <section id="tab-live" class="hidden">
+    <div class="panel yt-card">
+      <div class="panel-h" style="margin-bottom:0">
+        <h2 style="display:flex;align-items:center;gap:8px"><svg class="i" style="color:#ef4444"><use href="#i-youtube"/></svg>Connect YouTube video</h2>
+        <span class="yt-status hidden" id="ytStatus">Ready</span>
+      </div>
+      <div class="yt-bar">
+        <input class="yt-input" id="ytUrl" type="url" inputmode="url" placeholder="Paste YouTube link (youtube.com, youtu.be, or YouTube Music)…" aria-label="YouTube video URL">
+        <button class="btn yt-btn" id="ytLoadBtn"><svg class="i"><use href="#i-link"/></svg><span>Load</span></button>
+        <button class="btn ghost hidden" id="ytClearBtn" aria-label="Remove video">Remove</button>
+      </div>
+      <p class="yt-msg hidden" id="ytMsg"></p>
+      <div class="yt-stage hidden" id="ytStage">
+        <div class="yt-frame" id="ytFrame"></div>
+        <div class="yt-meta">
+          <span class="yt-title" id="ytTitle"></span>
+          <span class="pill hidden" id="ytKeyBadge"></span>
+          <span class="pill alt hidden" id="ytBpmBadge"></span>
+          <a class="btn sm ghost" id="ytOpenExt" href="#" target="_blank" rel="noopener">Open on YouTube</a>
+        </div>
+      </div>
+      <details class="howto" style="margin-top:2px">
+        <summary>Auto-analyze full song (optional server)</summary>
+        <p style="margin:8px 0 6px">Running the optional <code>youtube-backend</code> server? Paste its URL to fetch full key, BPM, and synced chords for any YouTube link (works on phones too, no tab sharing needed).</p>
+        <div class="yt-bar">
+          <input class="yt-input" id="ytBackendUrl" type="url" inputmode="url" placeholder="Backend URL (e.g. http://localhost:8000)" aria-label="YouTube backend server URL">
+          <button class="btn primary" id="ytAnalyzeBtn">Analyze full song</button>
+        </div>
+      </details>
+    </div>
+
     <div class="panel">
       <div class="stage">
         <div style="min-width:0">
-          <div class="eyebrow">Hearing</div>
+          <div class="eyebrow" id="liveEyebrow">Hearing</div>
           <div class="now" id="liveChord">–</div>
-          <div class="notes" id="liveNotes">Play an instrument near the mic, or listen to a YouTube tab</div>
+          <div class="notes" id="liveNotes">Load a YouTube video above, play an instrument near the mic, or listen to another tab</div>
           <div class="meter" aria-label="Input level"><i id="liveLevel"></i></div>
         </div>
         <div class="diagram" id="liveDiagram"></div>
@@ -447,32 +487,47 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
       <div class="chroma" id="chromaBars"></div>
       <div class="chroma-l" id="chromaLabels"></div>
       <div class="sources">
+        <button class="btn yt-btn hidden" id="ytTabBtn"><svg class="i"><use href="#i-youtube"/></svg><span>Listen to this video</span></button>
         <button class="btn primary" id="liveBtn"><svg class="i"><use href="#i-mic"/></svg><span>Listen with mic</span></button>
-        <button class="btn" id="tabBtn"><svg class="i"><use href="#i-screen"/></svg><span>Listen to a tab (YouTube)</span></button>
+        <button class="btn" id="tabBtn"><svg class="i"><use href="#i-screen"/></svg><span>Listen to another tab</span></button>
       </div>
-      <div class="actions"><label class="switch"><input type="checkbox" id="liveSimple">Simple chords</label></div>
+      <p class="yt-note hidden" id="ytMobileNote">Direct tab audio capture isn’t available on this browser or phone. To detect chords from YouTube here, play the video on another device or speaker and tap <b>Listen with mic</b>, or open ChordSathi in Chrome or Edge on a computer.</p>
+      <div class="live-tools">
+        <div class="tool"><span class="eyebrow">Transpose</span>
+          <div class="stepper"><button class="btn" id="liveTrDown" aria-label="Transpose live chords down">−</button><span class="val" id="liveTrVal">0</span><button class="btn" id="liveTrUp" aria-label="Transpose live chords up">+</button></div></div>
+        <div class="tool"><span class="eyebrow">Capo</span><select id="liveCapo" aria-label="Live capo"></select></div>
+        <div class="tool"><span class="eyebrow">Response</span>
+          <input type="range" id="liveSens" min="0" max="100" value="55" aria-label="Live chord responsiveness">
+          <span class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>steady</span><span>fast</span></span></div>
+        <div class="tool" style="justify-content:center"><label class="switch"><input type="checkbox" id="liveSimple">Simple chords</label></div>
+      </div>
       <details class="howto">
-        <summary>How to get chords from a YouTube video</summary>
+        <summary>How to listen directly to a YouTube video</summary>
         <ol>
-          <li>Open the video in another tab of Chrome or Edge on a computer.</li>
-          <li>Click <b>Listen to a tab</b>, choose the YouTube tab, and keep <b>Also share tab audio</b> switched on.</li>
-          <li>Play the video from the start. Chords appear below with their times.</li>
-          <li>Click <b>Copy chord sheet</b> when the song ends.</li>
+          <li>Paste a YouTube link above and click <b>Load</b> so the video opens right here in ChordSathi.</li>
+          <li>On Chrome or Edge (computer), click <b>Listen to this video</b>, choose <b>this tab (ChordSathi)</b>, and keep <b>Also share tab audio</b> switched on.</li>
+          <li>Press Play on the video — live chords and diagrams appear here and timestamps sync to the video!</li>
+          <li>Click any chord chip below to jump the video straight to that moment, or click <b>Chord sheet</b> / <b>Copy</b> when done.</li>
         </ol>
-        <p style="margin:8px 0 0">On a phone, use <b>Listen with mic</b> and play the video on another device or a speaker.</p>
+        <p style="margin:8px 0 0">Video blocked from embedding? Use <b>Listen to another tab</b> with YouTube open in a second tab. On a phone, use <b>Listen with mic</b> while playing the song on another device or speaker.</p>
       </details>
       <div class="err hidden" id="liveErr"></div>
     </div>
     <div class="panel" style="margin-top:16px">
-      <div class="panel-h"><h2>Chords heard</h2>
-        <div class="actions" style="margin:0"><button class="btn sm" id="liveCopy"><svg class="i"><use href="#i-copy"/></svg><span>Copy chord sheet</span></button><button class="btn sm ghost" id="liveClear">Clear</button></div></div>
-      <div class="timeline" id="liveHist" style="max-height:260px"></div>
+      <div class="panel-h"><h2>Chords heard <span class="muted" id="liveHint" style="font-size:12.5px;font-weight:500"></span></h2>
+        <div class="actions" style="margin:0">
+          <button class="btn sm" id="liveCopy"><svg class="i"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <button class="btn sm" id="liveExport"><svg class="i"><use href="#i-download"/></svg><span>Chord sheet</span></button>
+          <button class="btn sm ghost" id="liveClear">Clear</button>
+        </div>
+      </div>
+      <div class="timeline" id="liveHist" style="max-height:280px"></div>
     </div>
   </section>
 
   <footer>
     <p>Chords are estimated by signal analysis and can be wrong. Your audio stays on your device.</p>
-    <p class="credit">ChordSathi <span class="ver">v1.8.2</span> · App design by <b>Tanmay Halder</b><span id="licTo"></span></p>
+    <p class="credit">ChordSathi <span class="ver">v1.11.0</span> · App design by <b>Tanmay Halder</b></p>
   </footer>
 </div>
 
@@ -490,45 +545,10 @@ footer .ver{font-family:var(--f-mono);padding:1px 6px;border-radius:6px;backgrou
       <h2 id="instTitle">Install ChordSathi</h2>
       <p class="muted">Add it to your home screen. It opens full screen and works offline.</p>
     </div>
+    <a class="btn primary wide hidden" id="apkBtn" href="https://github.com/tanmayhalder2018-ops/GlassHome/releases/download/android-latest/ChordSathi.apk" rel="noopener"><svg class="i"><use href="#i-download"/></svg><span>Download Android app (APK)</span></a>
+    <p class="muted small hidden" id="apkNote">After the download, open <b>ChordSathi.apk</b>. If Android asks, allow installs from this source, then tap <b>Install</b>. Or add the web app instead:</p>
     <ol class="steps" id="instSteps"></ol>
     <p class="muted small" id="instNote"></p>
-  </div>
-</div>
-
-<div class="modal hidden" id="proModal" role="dialog" aria-modal="true" aria-labelledby="proTitle">
-  <div class="pcard">
-    <button class="btn icon ghost pclose" id="proClose" aria-label="Close">✕</button>
-    <div class="phead">
-      <span class="pcrown"><svg class="i"><use href="#i-crown"/></svg></span>
-      <h2 id="proTitle">ChordSathi Pro</h2>
-      <p id="proSub" class="muted"></p>
-    </div>
-    <div id="proStatus" class="pstatus hidden"></div>
-    <ul class="perks">
-      <li><svg class="i"><use href="#i-check"/></svg>Unlimited songs with chords, BPM and bars</li>
-      <li><svg class="i"><use href="#i-check"/></svg>Live mic and YouTube tab mode</li>
-      <li><svg class="i"><use href="#i-check"/></svg>Guitar and piano diagrams, transpose and capo</li>
-      <li><svg class="i"><use href="#i-check"/></svg>Works offline · your audio never leaves your device</li>
-    </ul>
-    <div class="plans" role="radiogroup" aria-label="Plan">
-      <button class="plan" data-plan="m" role="radio" aria-checked="false"><span class="pn">Monthly</span><span class="pp">₹99</span><span class="pd">per month</span></button>
-      <button class="plan on" data-plan="y" role="radio" aria-checked="true"><span class="ptag">Save ₹188</span><span class="pn">Yearly</span><span class="pp">₹1000</span><span class="pd">per year · about ₹83 a month</span></button>
-    </div>
-    <ol class="steps" id="paySteps">
-      <li><b>Pay with UPI</b>
-        <a class="btn primary wide" id="upiBtn" href="#">Pay ₹1000 with UPI</a>
-        <div class="qrrow"><div id="qrBox" class="qr" aria-label="UPI QR code"></div>
-          <div class="muted small">Scan with any UPI app, or pay to<br><code id="upiId"></code> <button class="btn sm ghost" id="upiCopy">Copy</button></div></div>
-      </li>
-      <li><b>Send the payment screenshot</b>
-        <input id="buyerName" class="pinput" placeholder="Your name" autocomplete="name">
-        <a class="btn wide" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
-      </li>
-      <li><b>Enter the access code you receive</b></li>
-    </ol>
-    <p id="noPay" class="muted small hidden">To subscribe, ask the app owner for an access code and enter it below.</p>
-    <div class="codebox"><input id="codeIn" class="pinput" placeholder="Access code (starts with CS-)" autocomplete="off" spellcheck="false"><button class="btn primary" id="codeBtn">Activate</button></div>
-    <p id="codeMsg" class="small" role="status"></p>
   </div>
 </div>
 
@@ -1064,7 +1084,6 @@ function setStatus(msg,p){
   if(p!=null) $('prog').firstElementChild.style.width=(p*100).toFixed(1)+'%';
 }
 async function loadFile(file){
-  if(typeof proBlocked==='function'&&proBlocked()){ openPro(); return; }
   $('err').classList.add('hidden');
   try{
     setStatus('Reading file…',0);
@@ -1429,9 +1448,11 @@ function paintInst(){ document.querySelectorAll('#instSeg button').forEach(b=>b.
 paintInst();
 $('instSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   instrument=b.dataset.inst; try{ localStorage.setItem('cs-instrument',instrument); }catch(_){}
-  paintInst(); tick(true); if(live) live.shown=null; };
+  paintInst(); tick(true); if(typeof refreshLiveDisplay==='function') refreshLiveDisplay(); if(live) live.shown=null; };
 let deferredInstall=null;
-const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isNativeApp=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const isStandalone=()=>isNativeApp()||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isAndroid=/Android/.test(navigator.userAgent);
 if(isStandalone()) $('installBtn').classList.add('hidden');
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; });
 window.addEventListener('appinstalled',()=>{ deferredInstall=null; $('installBtn').classList.add('hidden'); $('installModal').classList.add('hidden'); });
@@ -1449,7 +1470,8 @@ function installGuide(){
   return {steps:['Click the install icon <b>⊕</b> at the right end of the address bar.','Or open the <b>'+(edge?'…':'⋮')+'</b> menu → <b>'+(edge?'Apps → Install this site as an app':'Cast, save and share → Install page as app')+'</b>.','Click <b>Install</b>.'],note:'Already installed? Open it from your apps list or desktop.'};
 }
 $('installBtn').onclick=async()=>{
-  if(deferredInstall){ deferredInstall.prompt(); const r=await deferredInstall.userChoice; deferredInstall=null; if(r.outcome==='accepted') return; }
+  $('apkBtn').classList.toggle('hidden',!isAndroid); $('apkNote').classList.toggle('hidden',!isAndroid);
+  if(deferredInstall&&!isAndroid){ deferredInstall.prompt(); const r=await deferredInstall.userChoice; deferredInstall=null; if(r.outcome==='accepted') return; }
   const g=installGuide(); $('instSteps').innerHTML=g.steps.map(x=>`<li>${x}</li>`).join(''); $('instNote').textContent=g.note;
   $('installModal').classList.remove('hidden');
 };
@@ -1458,188 +1480,462 @@ $('installModal').addEventListener('click',e=>{ if(e.target.id==='installModal')
 if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 
-/* ================= ChordSathi Pro: free trial + signed access codes =================
-   Codes are signed with the owner's private key (kept out of this app, see admin.html);
-   the app only holds the public key, so it can check a code but never make one. */
-const PRO={
-  upi:'9733858288@apl',   // owner's UPI ID
-  payee:'Tanmay Halder',
-  whatsapp:'919733858288', // owner's WhatsApp number with country code, digits only
-  price:{m:99,y:1000}, trialDays:7,
-  key:{"kty": "EC", "crv": "P-256", "x": "8TtBVsI_XTYAADfjMBIBL-p9eKlGJeX5zDJrHL5ktmA", "y": "DDH045phQb6Ndeh2uQhxBS4doxvr0KyE1GLN2yp4PY4"}
-};
-const DAY=86400000;
-const lsGet=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
-const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
-const b64uDec=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); };
-async function verifyCode(code){
-  try{
-    const m=String(code||'').replace(/\s+/g,'').match(/^CS-([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/); if(!m) return null;
-    const data=b64uDec(m[1]), sig=b64uDec(m[2]);
-    const key=await crypto.subtle.importKey('jwk',{...PRO.key,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,data)) return null;
-    const p=JSON.parse(new TextDecoder().decode(data));
-    return (typeof p.e==='number'&&typeof p.n==='string')?p:null;
-  }catch(e){ return null; }
-}
-const dayStr=d=>new Date(d*DAY).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
-let pro={status:'trial',daysLeft:PRO.trialDays,lic:null}, proPlan='y';
-async function computePro(){
-  const now=Date.now(), today=Math.floor(now/DAY);
-  const code=lsGet('cs-license');
-  if(code){ const lic=await verifyCode(code);
-    if(lic) return lic.e>=today?{status:'pro',lic,daysLeft:lic.e-today+1}:{status:'expired',lic,daysLeft:0}; }
-  let start=+lsGet('cs-trial');
-  if(!start){ start=now; lsSet('cs-trial',String(now)); }
-  if(start>now+DAY) return {status:'locked',daysLeft:0};
-  const left=PRO.trialDays-Math.floor((now-start)/DAY);
-  return left>0?{status:'trial',daysLeft:left}:{status:'locked',daysLeft:0};
-}
-const proBlocked=()=>pro.status==='locked'||pro.status==='expired';
-function applyPro(){
-  const b=$('proBtn');
-  b.classList.toggle('pro',pro.status==='pro');
-  setBtn(b,'crown',pro.status==='pro'?'Pro':pro.status==='trial'?`Trial · ${pro.daysLeft}d`:'Subscribe');
-  const bar=$('trialBar');
-  if(pro.status==='trial'){ $('trialText').textContent=`Free trial · ${pro.daysLeft} day${pro.daysLeft>1?'s':''} left`; setBtn($('trialBuy'),null,'Subscribe'); bar.classList.remove('hidden'); }
-  else if(pro.status==='pro'&&pro.daysLeft<=5){ $('trialText').textContent=`Your plan ends in ${pro.daysLeft} day${pro.daysLeft>1?'s':''}`; setBtn($('trialBuy'),null,'Renew'); bar.classList.remove('hidden'); }
-  else bar.classList.add('hidden');
-  $('licTo').textContent=pro.status==='pro'?` · Licensed to ${pro.lic.n}`:'';
-  if(proBlocked()){ document.body.classList.add('locked'); try{ audio.pause(); if(live) stopLive(); }catch(e){} openPro(); }
-  else { document.body.classList.remove('locked'); }
-}
-function openPro(){
-  const sub=$('proSub'), st=$('proStatus');
-  sub.textContent=pro.status==='locked'?`Your ${PRO.trialDays}-day free trial has ended. Subscribe to keep finding chords.`
-    :pro.status==='expired'?`Your plan ended on ${dayStr(pro.lic.e)}. Renew to keep finding chords.`
-    :pro.status==='trial'?`You're on the free trial · ${pro.daysLeft} day${pro.daysLeft>1?'s':''} left.`
-    :'Thanks for supporting ChordSathi.';
-  if(pro.status==='pro'){ st.textContent=`Licensed to ${pro.lic.n} · ${pro.lic.p==='y'?'Yearly':pro.lic.p==='m'?'Monthly':'Pro'} · valid until ${dayStr(pro.lic.e)}`; st.classList.remove('hidden'); }
-  else st.classList.add('hidden');
-  $('proClose').classList.toggle('hidden',proBlocked());
-  const hasPay=!!PRO.upi;
-  $('paySteps').classList.toggle('hidden',!hasPay);
-  $('noPay').classList.toggle('hidden',hasPay);
-  $('codeMsg').textContent=''; $('codeMsg').className='small';
-  paintPlan();
-  $('proModal').classList.remove('hidden');
-}
-function closePro(){ if(proBlocked()) return; $('proModal').classList.add('hidden'); }
-let qrLib=null;
-function loadQR(){
-  if(qrLib) return qrLib;
-  qrLib=new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='vendor/qrcode.js'; /* qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) */ sc.onload=res; sc.onerror=rej; document.head.appendChild(sc); });
-  return qrLib;
-}
-function paintPlan(){
-  document.querySelectorAll('.plan').forEach(p=>{ const on=p.dataset.plan===proPlan; p.classList.toggle('on',on); p.setAttribute('aria-checked',on); });
-  const amt=PRO.price[proPlan], name=proPlan==='y'?'Yearly':'Monthly';
-  if(!PRO.upi) return;
-  const upi=`upi://pay?pa=${encodeURIComponent(PRO.upi)}&pn=${encodeURIComponent(PRO.payee)}&am=${amt}.00&cu=INR&tn=${encodeURIComponent('ChordSathi Pro '+name)}`;
-  $('upiBtn').href=upi; setBtn($('upiBtn'),null,`Pay ₹${amt} with UPI`); $('upiId').textContent=PRO.upi;
-  const who=$('buyerName').value.trim()||'—';
-  const msg=`Hi! I paid ₹${amt} for ChordSathi Pro (${name}). My name: ${who}. Payment screenshot attached.`;
-  $('waBtn').href=PRO.whatsapp?`https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent(msg)}`:'#';
-  $('waBtn').classList.toggle('hidden',!PRO.whatsapp);
-  loadQR().then(()=>{ const q=qrcode(0,'M'); q.addData(upi); q.make(); $('qrBox').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true}); }).catch(()=>{});
-}
-async function activate(code){
-  const msg=$('codeMsg'); msg.className='small'; msg.textContent='Checking…';
-  const lic=await verifyCode(code);
-  const today=Math.floor(Date.now()/DAY);
-  if(!lic){ msg.className='small bad'; msg.textContent='This code isn’t valid. Check that you copied all of it.'; return false; }
-  if(lic.e<today){ msg.className='small bad'; msg.textContent=`This code expired on ${dayStr(lic.e)}.`; return false; }
-  lsSet('cs-license',String(code).replace(/\s+/g,''));
-  pro=await computePro(); applyPro();
-  msg.className='small ok'; msg.textContent=`Welcome to Pro, ${lic.n}! Valid until ${dayStr(lic.e)}.`;
-  setTimeout(()=>$('proModal').classList.add('hidden'),1400);
-  return true;
-}
-$('proBtn').onclick=openPro; $('trialBuy').onclick=openPro; $('proClose').onclick=closePro;
-$('proModal').addEventListener('click',e=>{ if(e.target.id==='proModal') closePro(); });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closePro(); });
-document.querySelectorAll('.plan').forEach(p=>p.onclick=()=>{ proPlan=p.dataset.plan; paintPlan(); });
-$('buyerName').addEventListener('input',()=>{ if(PRO.upi) paintPlan(); });
-$('upiCopy').onclick=()=>{ (navigator.clipboard?navigator.clipboard.writeText(PRO.upi):Promise.reject()).then(()=>setBtn($('upiCopy'),null,'Copied'),()=>{}); };
-$('codeBtn').onclick=()=>activate($('codeIn').value);
-$('codeIn').addEventListener('keydown',e=>{ if(e.key==='Enter') activate($('codeIn').value); });
-(async()=>{
-  const params=new URLSearchParams(location.search), c=params.get('code');
-  pro=await computePro();
-  if(c){ history.replaceState(null,'',location.pathname); $('codeIn').value=c; openPro(); if(await activate(c)) return; }
-  applyPro();
-})();
-
-/* ================= Live mode ================= */
-let live=null;
+/* ================= Live / YouTube mode ================= */
+let live=null, liveLog=[], liveLastChord=null, liveTranspose=0, liveCapo=0;
+let ytPlayer=null, ytApiPromise=null, ytVideoId='', ytVideoTitle='', ytVideoUrl='', ytReady=false, ytState=-1, ytSyncTimer=0, ytActiveIdx=-1;
 const bars=$('chromaBars');
 SHARP.forEach(n=>{ bars.insertAdjacentHTML('beforeend','<div></div>'); $('chromaLabels').insertAdjacentHTML('beforeend',`<span>${n}</span>`); });
-let liveLog=[];
+for(let i=0;i<=7;i++) $('liveCapo').insertAdjacentHTML('beforeend',`<option value="${i}">${i?'Fret '+i:'No capo'}</option>`);
+
+const canTabCapture=()=>!!(navigator.mediaDevices&&typeof navigator.mediaDevices.getDisplayMedia==='function')&&!isNativeApp();
+function syncLiveSourceButtons(){
+  const tabOk=canTabCapture();
+  const hasYt=!!ytVideoId;
+  $('ytTabBtn').classList.toggle('hidden',!(tabOk&&hasYt)&&!(live&&live.kind==='current'));
+  $('tabBtn').classList.toggle('hidden',!tabOk&&!(live&&live.kind==='tab'));
+  $('ytMobileNote').classList.toggle('hidden',tabOk);
+  if(live){
+    $('ytTabBtn').classList.toggle('hidden',live.kind!=='current');
+    $('tabBtn').classList.toggle('hidden',live.kind!=='tab');
+    $('liveBtn').classList.toggle('hidden',live.kind!=='mic');
+  } else {
+    $('liveBtn').classList.remove('hidden');
+  }
+}
+syncLiveSourceButtons();
+
+function parseYouTubeUrl(raw){
+  const s=(raw||'').trim();
+  if(!s) return null;
+  let id='', start=0;
+  const parseStart=v=>{
+    if(!v) return 0;
+    if(/^\d+$/.test(v)) return parseInt(v,10);
+    const m=/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(v);
+    if(!m) return 0;
+    return (+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0);
+  };
+  if(/^[a-zA-Z0-9_-]{11}$/.test(s)) return {id:s,start:0};
+  try{
+    const u=new URL(/^https?:\/\//i.test(s)?s:'https://'+s);
+    const host=u.hostname.replace(/^(www|m|music)\./i,'').toLowerCase();
+    start=parseStart(u.searchParams.get('t')||u.searchParams.get('start')||'');
+    if(host==='youtu.be'){
+      id=u.pathname.split('/').filter(Boolean)[0]||'';
+    } else if(host==='youtube.com'||host==='youtube-nocookie.com'){
+      if(u.pathname==='/watch') id=u.searchParams.get('v')||'';
+      else {
+        const m=/^\/(?:embed|shorts|live|v)\/([a-zA-Z0-9_-]{11})/.exec(u.pathname);
+        if(m) id=m[1];
+      }
+    }
+  }catch(_){}
+  if(!/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
+  return {id,start:Math.max(0,start|0)};
+}
+
+function loadYouTubeAPI(){
+  if(window.YT&&window.YT.Player) return Promise.resolve();
+  if(ytApiPromise) return ytApiPromise;
+  ytApiPromise=new Promise((resolve,reject)=>{
+    const prev=window.onYouTubeIframeAPIReady;
+    const timeout=setTimeout(()=>{ ytApiPromise=null; reject(new Error('YouTube player took too long to load. Check your internet connection.')); },12000);
+    window.onYouTubeIframeAPIReady=()=>{
+      clearTimeout(timeout);
+      if(typeof prev==='function') try{ prev(); }catch(_){}
+      resolve();
+    };
+    const sc=document.createElement('script');
+    sc.src='https://www.youtube.com/iframe_api';
+    sc.async=true;
+    sc.onerror=()=>{ clearTimeout(timeout); ytApiPromise=null; reject(new Error('Could not load the YouTube player. Check your connection or ad blocker.')); };
+    document.head.appendChild(sc);
+  });
+  return ytApiPromise;
+}
+
+function setYtMsg(msg,isErr){
+  const el=$('ytMsg');
+  if(!msg){ el.classList.add('hidden'); el.textContent=''; el.classList.remove('err'); return; }
+  el.textContent=msg;
+  el.classList.toggle('err',!!isErr);
+  el.classList.remove('hidden');
+}
+
+function updateYtStatus(){
+  const st=$('ytStatus');
+  if(!ytVideoId){ st.classList.add('hidden'); st.classList.remove('live'); return; }
+  st.classList.remove('hidden');
+  const t=ytReady&&ytPlayer&&ytPlayer.getCurrentTime?ytPlayer.getCurrentTime()||0:0;
+  const label=ytState===1?(live?'Synced · '+fmt(t):'Playing · '+fmt(t))
+    :ytState===2?'Paused · '+fmt(t)
+    :ytState===3?'Buffering…'
+    :ytState===0?'Ended'
+    :'Ready';
+  st.textContent=label;
+  st.classList.toggle('live',ytState===1&&!!live);
+}
+
+function destroyYtPlayer(){
+  if(ytSyncTimer){ clearInterval(ytSyncTimer); ytSyncTimer=0; }
+  if(ytPlayer&&ytPlayer.destroy) try{ ytPlayer.destroy(); }catch(_){}
+  ytPlayer=null; ytReady=false; ytState=-1; ytActiveIdx=-1;
+  $('ytFrame').innerHTML='';
+}
+
+function clearYouTube(){
+  if(live&&live.kind==='current') stopLive();
+  destroyYtPlayer();
+  ytVideoId=''; ytVideoTitle=''; ytVideoUrl='';
+  $('ytStage').classList.add('hidden');
+  $('ytClearBtn').classList.add('hidden');
+  $('ytKeyBadge').classList.add('hidden');
+  $('ytBpmBadge').classList.add('hidden');
+  $('ytTitle').textContent='';
+  ytAnalyzed=false;
+  setYtMsg('',false);
+  updateYtStatus();
+  syncLiveSourceButtons();
+  updateLiveHint();
+}
+
+async function loadYouTubeVideo(){
+  const parsed=parseYouTubeUrl($('ytUrl').value);
+  if(!parsed){
+    setYtMsg('Please paste a valid YouTube link (e.g. youtube.com/watch?v=... or youtu.be/...).',true);
+    return;
+  }
+  const sameVideo=parsed.id===ytVideoId;
+  if(!sameVideo&&live&&live.kind==='current') stopLive();
+  if(!sameVideo){
+    liveLog=[]; renderLiveHist();
+    ytAnalyzed=false;
+    $('ytKeyBadge').classList.add('hidden');
+    $('ytBpmBadge').classList.add('hidden');
+    liveLastChord=null; $('liveChord').textContent='–'; $('liveDiagram').innerHTML='';
+    $('liveNotes').textContent=canTabCapture()?'Click “Listen to this video” and share this tab with audio':'Play the video on another device and tap “Listen with mic”';
+  }
+  ytVideoId=parsed.id;
+  ytVideoUrl=`https://www.youtube.com/watch?v=${parsed.id}`;
+  ytVideoTitle='YouTube video ('+parsed.id+')';
+  $('ytOpenExt').href=ytVideoUrl;
+  $('ytTitle').textContent=ytVideoTitle;
+  $('ytStage').classList.remove('hidden');
+  $('ytClearBtn').classList.remove('hidden');
+  setYtMsg('Loading YouTube player…',false);
+  syncLiveSourceButtons();
+  updateYtStatus();
+  updateLiveHint();
+
+  try{
+    await loadYouTubeAPI();
+  }catch(e){
+    setYtMsg(e.message||'Could not load YouTube player.',true);
+    return;
+  }
+  destroyYtPlayer();
+  const params=new URLSearchParams({enablejsapi:'1',rel:'0',modestbranding:'1',playsinline:'1'});
+  if(parsed.start>0) params.set('start',String(parsed.start));
+  if(location.protocol==='http:'||location.protocol==='https:') params.set('origin',location.origin);
+  const iframe=document.createElement('iframe');
+  iframe.id='ytIframe';
+  iframe.src=`https://www.youtube.com/embed/${parsed.id}?${params.toString()}`;
+  iframe.title='YouTube video player';
+  iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  iframe.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+  iframe.allowFullscreen=true;
+  $('ytFrame').appendChild(iframe);
+
+  ytPlayer=new YT.Player(iframe,{
+    events:{
+      onReady:e=>{
+        ytReady=true;
+        try{
+          const d=e.target.getVideoData&&e.target.getVideoData();
+          if(d&&d.title){ ytVideoTitle=d.title; $('ytTitle').textContent=ytVideoTitle; }
+        }catch(_){}
+        setYtMsg(canTabCapture()?'Video ready. Click “Listen to this video” below and choose this tab with “Also share tab audio” on.':'Video ready. Play it on another device/speaker and tap “Listen with mic”.',false);
+        updateYtStatus();
+        ytSyncTimer=setInterval(syncYtHighlight,250);
+      },
+      onStateChange:e=>{
+        ytState=e.data;
+        try{
+          const d=e.target.getVideoData&&e.target.getVideoData();
+          if(d&&d.title){ ytVideoTitle=d.title; $('ytTitle').textContent=ytVideoTitle; }
+        }catch(_){}
+        updateYtStatus();
+        if(live&&live.kind==='current'){
+          if(ytState===1) $('liveNotes').textContent=liveLastChord?liveNotesText(liveLastChord):'Listening to this YouTube video…';
+          else if(ytState===2) $('liveNotes').textContent='Paused · press Play on the video';
+        }
+      },
+      onError:e=>{
+        const code=e.data;
+        const st=$('ytStatus');
+        st.classList.remove('live');
+        if(code===101||code===150){
+          st.textContent='Embed blocked';
+          setYtMsg('This video does not allow embedding. Open it on YouTube in another tab and use “Listen to another tab”.',true);
+        } else if(code===100){
+          st.textContent='Unavailable';
+          setYtMsg('This YouTube video was removed or is private.',true);
+        } else {
+          st.textContent='Error '+code;
+          setYtMsg('YouTube player error ('+code+'). Try opening it in another tab and using “Listen to another tab”.',true);
+        }
+      }
+    }
+  });
+}
+
+let ytAnalyzed=false;
+try{ $('ytBackendUrl').value=localStorage.getItem('cs-yt-backend')||''; }catch(_){}
+$('ytBackendUrl').addEventListener('change',()=>{ try{ localStorage.setItem('cs-yt-backend',$('ytBackendUrl').value.trim()); }catch(_){} });
+
+async function analyzeYouTubeWithBackend(){
+  const rawBase=$('ytBackendUrl').value.trim().replace(/\/+$/,'');
+  if(!rawBase){ setYtMsg('Enter your youtube-backend server URL first (for example http://localhost:8000).',true); return; }
+  if(!/^https?:\/\//i.test(rawBase)){ setYtMsg('Server URL must start with http:// or https://.',true); return; }
+  const urlInput=$('ytUrl').value.trim()||ytVideoUrl;
+  if(!parseYouTubeUrl(urlInput)){ setYtMsg('Paste a valid YouTube link above first.',true); return; }
+  try{ localStorage.setItem('cs-yt-backend',rawBase); }catch(_){}
+  const btn=$('ytAnalyzeBtn');
+  btn.disabled=true; btn.textContent='Analyzing…';
+  setYtMsg('Downloading & analyzing full song chords… this can take 10–30 seconds.',false);
+  try{
+    const res=await fetch(rawBase+'/analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:urlInput,simple:$('liveSimple').checked,sensitivity:$('liveSens').value/100})
+    });
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok) throw new Error(data.detail||('Server returned '+res.status));
+    if(!ytVideoId||ytVideoId!==data.id){ $('ytUrl').value=data.url||urlInput; await loadYouTubeVideo(); }
+    ytVideoTitle=data.title||ytVideoTitle;
+    $('ytTitle').textContent=ytVideoTitle;
+    if(data.key&&data.key.label){ $('ytKeyBadge').textContent='Key of '+data.key.label; $('ytKeyBadge').classList.remove('hidden'); }
+    if(data.bpm){ $('ytBpmBadge').textContent=Math.round(data.bpm)+' BPM'; $('ytBpmBadge').classList.remove('hidden'); }
+    liveLog=(data.segments||[]).filter(s=>s.root>=0).map(s=>({t:s.start,root:s.root,q:s.q,isYtTime:true}));
+    ytAnalyzed=true; ytActiveIdx=-1;
+    renderLiveHist();
+    if(liveLog.length){
+      liveLastChord={root:liveLog[0].root,q:liveLog[0].q};
+      refreshLiveDisplay();
+      setYtMsg(`Loaded ${liveLog.length} synced chords! Press Play on the video — chords follow automatically.`,false);
+    } else {
+      setYtMsg('Analysis finished, but no clear chords were detected.',true);
+    }
+  }catch(e){
+    const msg=e&&e.message||String(e);
+    const isNetwork=/failed to fetch|networkerror|load failed/i.test(msg);
+    if(isNetwork){
+      const mixed=location.protocol==='https:'&&/^http:\/\//i.test(rawBase)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(rawBase);
+      setYtMsg(mixed
+        ?'Browser blocked plain http:// from this HTTPS site. Host youtube-backend on HTTPS (e.g. Render/Railway) — or use “Listen to this video” / “Listen with mic” without a server.'
+        :'Could not reach '+rawBase+'. Make sure the youtube-backend server is running (check '+rawBase+'/health in a new tab). No server? Leave this empty and use “Listen to this video” or “Listen with mic”.',true);
+    } else {
+      setYtMsg('Backend error: '+msg,true);
+    }
+  }finally{
+    btn.disabled=false; btn.textContent='Analyze full song';
+  }
+}
+$('ytAnalyzeBtn').onclick=analyzeYouTubeWithBackend;
+
+function syncYtHighlight(){
+  if(!ytReady||!ytPlayer) return;
+  updateYtStatus();
+  if(!liveLog.length) return;
+  const t=ytPlayer.getCurrentTime?ytPlayer.getCurrentTime()||0:0;
+  let active=-1;
+  for(let i=0;i<liveLog.length;i++){
+    if(liveLog[i].isYtTime&&liveLog[i].t<=t+0.15) active=i;
+  }
+  if(active!==ytActiveIdx){
+    const h=$('liveHist');
+    h.querySelectorAll('.live-chip.active').forEach(el=>el.classList.remove('active'));
+    if(active>=0&&h.children[active]){
+      h.children[active].classList.add('active');
+      if(ytAnalyzed&&!live){
+        const entry=liveLog[active], simple=$('liveSimple').checked;
+        liveLastChord={root:entry.root,q:entry.q};
+        $('liveChord').textContent=liveLabel(liveLastChord,simple);
+        $('liveNotes').textContent=liveNotesText(liveLastChord);
+        $('liveDiagram').innerHTML=liveDiagramHTML(liveLastChord,simple);
+        const chip=h.children[active], top=chip.offsetTop-h.offsetTop;
+        if(top<h.scrollTop||top>h.scrollTop+h.clientHeight-50) h.scrollTop=top-h.clientHeight/2;
+      }
+    }
+    ytActiveIdx=active;
+  }
+}
+
+$('ytLoadBtn').onclick=loadYouTubeVideo;
+$('ytClearBtn').onclick=clearYouTube;
+$('ytUrl').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); loadYouTubeVideo(); } });
+
+function withLiveDisplay(fn){
+  const uf=useFlats, t=transpose, cp=capo;
+  useFlats=false; transpose=liveTranspose; capo=liveCapo;
+  try{ return fn(); } finally { useFlats=uf; transpose=t; capo=cp; }
+}
+function liveLabel(ch,simple){ return withLiveDisplay(()=>chordLabel(ch,simple)); }
+function liveNotesText(ch){ return withLiveDisplay(()=>chordNotes(ch)); }
+function liveDiagramHTML(ch,simple){ return withLiveDisplay(()=>chordDiagram(ch,simple)); }
+
+function refreshLiveDisplay(){
+  const simple=$('liveSimple').checked;
+  $('liveTrVal').textContent=(liveTranspose>0?'+':'')+liveTranspose;
+  if(liveLastChord){
+    $('liveChord').textContent=liveLabel(liveLastChord,simple);
+    $('liveNotes').textContent=liveNotesText(liveLastChord);
+    $('liveDiagram').innerHTML=liveDiagramHTML(liveLastChord,simple);
+  }
+  renderLiveHist();
+}
+function updateLiveHint(){
+  $('liveHint').textContent=liveLog.length?(ytReady?'· tap a chord to jump the video':'· '+liveLog.length+' chord'+(liveLog.length>1?'s':'')):'';
+}
+function renderLiveHist(){
+  const simple=$('liveSimple').checked, h=$('liveHist');
+  h.innerHTML=liveLog.map((e,i)=>`<button type="button" class="chip live-chip${i===ytActiveIdx?' active':''}" data-li="${i}"><span class="c">${liveLabel(e,simple)}</span><span class="t">${fmt(Math.round(e.t))}</span></button>`).join('');
+  updateLiveHint();
+}
+$('liveHist').onclick=e=>{
+  const chip=e.target.closest('.live-chip'); if(!chip) return;
+  const entry=liveLog[+chip.dataset.li]; if(!entry) return;
+  const simple=$('liveSimple').checked;
+  liveLastChord={root:entry.root,q:entry.q};
+  $('liveChord').textContent=liveLabel(liveLastChord,simple);
+  $('liveNotes').textContent=liveNotesText(liveLastChord);
+  $('liveDiagram').innerHTML=liveDiagramHTML(liveLastChord,simple);
+  if(ytReady&&ytPlayer&&entry.isYtTime&&ytPlayer.seekTo){
+    ytPlayer.seekTo(Math.max(0,entry.t),true);
+    if(ytPlayer.playVideo) ytPlayer.playVideo();
+    syncYtHighlight();
+  }
+};
+
+function liveSheetText(){
+  const simple=$('liveSimple').checked;
+  let txt=(ytVideoId?ytVideoTitle+'\n'+ytVideoUrl:'Chords heard (ChordSathi live)');
+  if(liveTranspose||liveCapo) txt+='\n'+(liveTranspose?'Transposed '+(liveTranspose>0?'+':'')+liveTranspose:'')+(liveTranspose&&liveCapo?' · ':'')+(liveCapo?'Capo fret '+liveCapo:'');
+  txt+='\n\n';
+  liveLog.forEach(e=>{ txt+=`${fmt(Math.round(e.t)).padStart(6)}  ${liveLabel(e,simple)}\n`; });
+  txt+='\nProgression: '+liveLog.map(e=>liveLabel(e,simple)).join(' → ')+'\n\nMade with ChordSathi\n';
+  return txt;
+}
+
+$('ytTabBtn').onclick=()=> live?stopLive():startLive('current');
 $('liveBtn').onclick=()=> live?stopLive():startLive('mic');
 $('tabBtn').onclick=()=> live?stopLive():startLive('tab');
-$('liveClear').onclick=()=>{ liveLog=[]; $('liveHist').innerHTML=''; };
+$('liveClear').onclick=()=>{ liveLog=[]; ytActiveIdx=-1; renderLiveHist(); };
+$('liveTrUp').onclick=()=>{ liveTranspose=Math.min(11,liveTranspose+1); refreshLiveDisplay(); };
+$('liveTrDown').onclick=()=>{ liveTranspose=Math.max(-11,liveTranspose-1); refreshLiveDisplay(); };
+$('liveCapo').onchange=()=>{ liveCapo=+$('liveCapo').value; refreshLiveDisplay(); };
+$('liveSimple').onchange=refreshLiveDisplay;
 $('liveCopy').onclick=()=>{
-  const btn=$('liveCopy'), done=m=>{ setBtn(btn,'copy',m); setTimeout(()=>setBtn(btn,'copy','Copy chord sheet'),1800); };
-  if(!liveLog.length){ done('Nothing heard yet'); return; }
-  let txt='Chords heard (ChordSathi live)\n\n';
-  liveLog.forEach(e=>{ txt+=`${fmt(e.t).padStart(6)}  ${e.label}\n`; });
-  txt+='\nProgression: '+liveLog.map(e=>e.label).join(' | ')+'\n';
-  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>done('✓ Copied'),()=>done('Copy blocked'));
+  const btn=$('liveCopy'), done=m=>{ setBtn(btn,'copy',m); setTimeout(()=>setBtn(btn,'copy','Copy'),1800); };
+  if(!liveLog.length){ done('Nothing yet'); return; }
+  (navigator.clipboard?navigator.clipboard.writeText(liveSheetText()):Promise.reject()).then(()=>done('✓ Copied'),()=>done('Copy blocked'));
 };
+$('liveExport').onclick=()=>{
+  if(!liveLog.length){ const btn=$('liveExport'); setBtn(btn,'download','Nothing yet'); setTimeout(()=>setBtn(btn,'download','Chord sheet'),1800); return; }
+  const safe=(ytVideoTitle||'chordsathi-live').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'chordsathi-live';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([liveSheetText()],{type:'text/plain'}));
+  a.download=safe+' - chords.txt';
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+
+async function getTabStream(preferCurrent){
+  const audioOpts={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  const opts=preferCurrent
+    ? {video:true,audio:audioOpts,preferCurrentTab:true,systemAudio:'include'}
+    : {video:true,audio:audioOpts,preferCurrentTab:false,selfBrowserSurface:'exclude',systemAudio:'include'};
+  try{
+    return await navigator.mediaDevices.getDisplayMedia(opts);
+  }catch(e){
+    if(e&&e.name==='TypeError') return await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+    throw e;
+  }
+}
+
 async function startLive(kind){
-  if(proBlocked()){ openPro(); return; }
   $('liveErr').classList.add('hidden');
   try{
     let stream;
-    if(kind==='tab'){
+    if(kind==='tab'||kind==='current'){
       if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)
         throw new Error('This browser cannot share tab audio. Use Chrome or Edge on a computer, or use the mic instead.');
-      stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},preferCurrentTab:false,selfBrowserSurface:'exclude',systemAudio:'include'});
+      stream=await getTabStream(kind==='current');
       if(!stream.getAudioTracks().length){
         stream.getTracks().forEach(t=>t.stop());
-        throw new Error('No sound was shared. Choose a browser tab and keep “Also share tab audio” switched on.');
+        throw new Error(kind==='current'
+          ?'No tab audio was shared. Choose this tab (ChordSathi) and keep “Also share tab audio” switched on.'
+          :'No sound was shared. Choose a browser tab and keep “Also share tab audio” switched on.');
       }
-      stream.getVideoTracks().forEach(t=>t.stop()); // only the audio is needed
+      // Disable video rendering instead of stopping it immediately so audio capture stays alive across browsers
+      stream.getVideoTracks().forEach(t=>{ t.enabled=false; t.addEventListener('ended',stopLive); });
       stream.getAudioTracks()[0].addEventListener('ended',stopLive);
     } else {
       stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     }
     const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==='suspended') await ctx.resume();
     const src=ctx.createMediaStreamSource(stream), an=ctx.createAnalyser();
     an.fftSize=16384; an.smoothingTimeConstant=0.3; src.connect(an);
     const db=new Float32Array(an.frequencyBinCount), mag=new Float64Array(an.frequencyBinCount);
     const td=new Float32Array(an.fftSize);
-    live={kind,stream,ctx,an,db,mag,td,avg:new Float64Array(12),cand:null,candN:0,shown:null,timer:0,t0:performance.now(),candT:0};
+    live={kind,stream,ctx,an,db,mag,td,avg:new Float64Array(12),cand:null,candN:0,shown:null,timer:0,t0:performance.now(),candT:0,candYt:false};
     live.timer=setInterval(liveStep,120);
-    setBtn($(kind==='tab'?'tabBtn':'liveBtn'),'stop','Stop listening');
-    $(kind==='tab'?'liveBtn':'tabBtn').classList.add('hidden');
-    $('liveNotes').textContent=kind==='tab'?'Listening to the shared tab…':'Listening to the mic…';
+    const activeBtn=kind==='current'?$('ytTabBtn'):kind==='tab'?$('tabBtn'):$('liveBtn');
+    setBtn(activeBtn,'stop','Stop listening');
+    syncLiveSourceButtons();
+    $('liveEyebrow').textContent=kind==='current'?'Listening · YouTube video':kind==='tab'?'Listening · Shared tab':'Listening · Microphone';
+    $('liveNotes').textContent=kind==='current'
+      ?(ytReady&&ytState!==1?'Press Play on the YouTube video above…':'Listening to this YouTube video…')
+      :kind==='tab'?'Listening to the shared tab…':'Listening to the mic…';
+    updateYtStatus();
   }catch(e){
     const denied=e&&(e.name==='NotAllowedError');
-    $('liveErr').textContent=denied?(kind==='tab'?'Tab sharing was cancelled or blocked.':'Microphone access was blocked. Allow it in the browser’s site settings.')
+    $('liveErr').textContent=denied?(kind==='mic'?'Microphone access was blocked. Allow it in the browser’s site settings.':'Tab sharing was cancelled or blocked.')
       :(e.message||String(e));
     $('liveErr').classList.remove('hidden');
   }
 }
 function stopLive(){
   if(!live) return;
-  clearInterval(live.timer); live.stream.getTracks().forEach(t=>t.stop()); live.ctx.close();
-  live=null; setBtn($('liveBtn'),'mic','Listen with mic'); setBtn($('tabBtn'),'screen','Listen to a tab (YouTube)');
-  $('liveBtn').classList.remove('hidden'); $('tabBtn').classList.remove('hidden');
+  clearInterval(live.timer);
+  live.stream.getTracks().forEach(t=>t.stop());
+  if(live.ctx&&live.ctx.close) live.ctx.close().catch(()=>{});
+  live=null;
+  setBtn($('ytTabBtn'),'youtube','Listen to this video');
+  setBtn($('liveBtn'),'mic','Listen with mic');
+  setBtn($('tabBtn'),'screen','Listen to another tab');
+  syncLiveSourceButtons();
+  $('liveEyebrow').textContent='Hearing';
   $('liveLevel').style.width='0';
+  updateYtStatus();
 }
 const liveStatesFull=buildTemplates([0,1,2,3,4,5,6]), liveStatesSimple=buildTemplates([0,1]);
 function liveStep(){
   const L=live; if(!L) return;
+  if(L.ctx.state==='suspended') L.ctx.resume().catch(()=>{});
   L.an.getFloatTimeDomainData(L.td);
   let rms=0; for(let i=0;i<L.td.length;i++) rms+=L.td[i]*L.td[i]; rms=Math.sqrt(rms/L.td.length);
   $('liveLevel').style.width=Math.min(100,rms*400)+'%';
+  if(L.kind==='current'&&ytReady&&(ytState===2||ytState===3||ytState===0)){ L.candN=0; return; }
   L.an.getFloatFrequencyData(L.db);
   for(let i=0;i<L.db.length;i++) L.mag[i]=isFinite(L.db[i])?Math.pow(10,L.db[i]/20):0;
   const c=new Float64Array(12), b=new Float64Array(12);
   spectrumToChroma(L.mag,L.ctx.sampleRate/L.an.fftSize,c,b);
+  const sens=$('liveSens').value/100;
+  const alpha=0.25+sens*0.30; // higher responsiveness -> faster tracking
+  const needN=Math.max(3,Math.round(8-sens*5)); // 8 frames (steady) .. 3 frames (fast)
   let m=0; for(let i=0;i<12;i++) m=Math.max(m,c[i]);
-  if(m>0) for(let i=0;i<12;i++){ L.avg[i]=0.6*L.avg[i]+0.4*(c[i]/m); }
+  if(m>0) for(let i=0;i<12;i++){ L.avg[i]=(1-alpha)*L.avg[i]+alpha*(c[i]/m); }
   let am=0; for(let i=0;i<12;i++) am=Math.max(am,L.avg[i]);
   [...bars.children].forEach((d,i)=>d.style.height=(am?L.avg[i]/am*100:0)+'%');
   if(rms<0.004){ L.candN=0; return; }
@@ -1651,25 +1947,32 @@ function liveStep(){
     d+=0.1*(bm?b[st.root]/bm:0)-st.cost; if(d>bs){ bs=d; best=st; } }
   if(bs<0.45) return;
   const id=best.root+':'+best.q;
-  if(id===L.cand) L.candN++; else { L.cand=id; L.candN=1; L.candT=(performance.now()-L.t0)/1000; }
-  if(L.candN>=5 && id!==L.shown){
-    L.shown=id; const uf=useFlats; useFlats=false;
+  const useYtTime=ytReady&&ytPlayer&&ytPlayer.getCurrentTime&&(L.kind==='current'||ytState===1);
+  if(id===L.cand) L.candN++;
+  else {
+    L.cand=id; L.candN=1;
+    L.candYt=!!useYtTime;
+    L.candT=useYtTime?(ytPlayer.getCurrentTime()||0):(performance.now()-L.t0)/1000;
+  }
+  if(L.candN>=needN && id!==L.shown){
+    L.shown=id;
     const ch={root:best.root,q:best.q};
-    const t=transpose,cp=capo; transpose=0; capo=0;
-    const label=chordLabel(ch,simple);
-    $('liveChord').textContent=label; $('liveNotes').textContent=chordNotes(ch);
-    $('liveDiagram').innerHTML=chordDiagram(ch,simple);
-    transpose=t; capo=cp; useFlats=uf;
+    liveLastChord=ch;
+    $('liveChord').textContent=liveLabel(ch,simple);
+    $('liveNotes').textContent=liveNotesText(ch);
+    $('liveDiagram').innerHTML=liveDiagramHTML(ch,simple);
     const t0=Math.max(0,L.candT-0.24);
-    const h=$('liveHist'), last=liveLog[liveLog.length-1];
-    if(last && t0-last.t<1.0){ // quick correction of the previous guess: replace it
-      last.label=label; h.lastElementChild.querySelector('.c').textContent=label;
-      if(liveLog.length>1 && liveLog[liveLog.length-2].label===label){ liveLog.pop(); h.lastElementChild.remove(); }
+    const last=liveLog[liveLog.length-1];
+    if(last && last.isYtTime===L.candYt && Math.abs(t0-last.t)<1.0){
+      last.root=ch.root; last.q=ch.q;
+      if(liveLog.length>1 && liveLog[liveLog.length-2].root===ch.root && liveLog[liveLog.length-2].q===ch.q) liveLog.pop();
     } else {
-      liveLog.push({t:t0,label});
-      h.insertAdjacentHTML('beforeend',`<div class="chip"><div class="c">${label}</div><div class="t">${fmt(Math.round(t0))}</div></div>`);
+      liveLog.push({t:t0,root:ch.root,q:ch.q,isYtTime:L.candYt});
+      if(L.candYt && liveLog.length>1 && t0<liveLog[liveLog.length-2].t) liveLog.sort((a,b)=>a.t-b.t);
     }
-    h.scrollTop=h.scrollHeight;
+    renderLiveHist();
+    const h=$('liveHist');
+    if(!L.candYt||ytState===1) h.scrollTop=h.scrollHeight;
   }
 }
 </script>

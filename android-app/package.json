@@ -1,0 +1,14 @@
+{
+  "name": "chordsathi-android",
+  "version": "1.9.0",
+  "private": true,
+  "description": "Native Android wrapper for ChordSathi (Capacitor). The web app lives in ../chord-app.",
+  "scripts": {
+    "build": "bash build.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  }
+}
