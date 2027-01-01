@@ -6,7 +6,7 @@ import { Reveal, RevealText, ease } from './Reveal'
 
 function areaEnquiry(area: string) {
   return whatsappLink(
-    `Hello Trisha! I found Mehendi by Trisha online and I'm looking for a mehendi artist in ${area}. Could you please share your availability and pricing?`,
+    `Hello Trisha! I found The Henna Atelier by Trisha online and I'm looking for a mehendi artist in ${area}. Could you please share your availability and pricing?`,
   )
 }
 
@@ -25,7 +25,7 @@ export function ServiceAreas() {
           <Reveal delay={0.12}>
             <p className="section-intro">
               Based in <mark className="hl">Maslandapur</mark>, Trisha travels to your{' '}
-              <mark className="hl">home or venue</mark> for <a href="#services">bridal and custom mehendi</a> across North
+              <mark className="hl">home or venue</mark> for <a href="#packages">bridal and custom mehendi</a> across North
               24 Parganas, Nadia and Kolkata. Tap a town to check your date on WhatsApp.
             </p>
             <p className="areas__bn" lang="bn">

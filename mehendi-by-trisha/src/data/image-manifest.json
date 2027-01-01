@@ -108,5 +108,111 @@
       1600
     ],
     "lqip": "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAACwBACdASoQABUAPu1iqU2ppaOiMAgBMB2JbACdMoRwJoAD5U1dVN1gWLo4FRAAAP7xehUxjiAAkmzkbsTDfZG1l8HMrBIo/BuLgMSVylkNlOwJuO3q9cAn+7F//2ZMgrY6YJ0WF897/ptb5RgTHqavdCucdsNgFwtVkO6Ky9XOvlr569vvBBxXHO5xQHAA"
+  },
+  "arabic-paisley-palm": {
+    "width": 960,
+    "height": 1280,
+    "sizes": [
+      480,
+      960
+    ],
+    "lqip": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAABQBACdASoQABUAPu1iqU2ppaOiMAgBMB2JZgCdMoADEal121cGUfDlVaZQAP5xylhu5IjvZnFSFLhC22TKBzvbLDRmNOYocIj2pzdbOZR+tCAgH/ZrXfKNl/pPx4FVY6sx0IwEoBGnjBx13NIMLp59Ip55yuXI71COiywh8UTYAA=="
+  },
+  "bridal-feet-lotus-motif": {
+    "width": 1088,
+    "height": 1448,
+    "sizes": [
+      480,
+      960,
+      1088
+    ],
+    "lqip": "data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAADwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JQBWGUABR1ZiYtvosdl9AAP6+cxSy6VcUpUQKH49Pi6SVdD4ji9nWhtuW3g0X5jP4C8uQZpJUVEjT97vh1HNvfjg/oWGQBamWz2WTsuhWM94SS3cp2Bon2MyWk5xRwAA="
+  },
+  "bridal-full-arm-geometric-2": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAQBACdASoQABUAPu1iqU2ppaOiMAgBMB2JQBOgA9XjW1XL64frYXseBAD+hq2v+9jLiMsWjB5S0U53auuDF6rtzEXIRJR+y86SWRVZvCpw4jyFVH+Cq11c7qQcF4wGwo1hwtwlD3SRmnSAxQ256UgA"
+  },
+  "bridal-full-arm-geometric": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAACwAwCdASoQABUAPu1kqU2ppaQiMAgBMB2JQBUegadd1sLu9RXHAAD+7ArK94JOXuq7UXsvLvj4oWh6YKbsxFJv2ohlTkLqsLdjxBTr5zluSP+8l8gAcUl9HAWN5eDuo6eUEfthpXHCaZNfjDovz851iQAAAA=="
+  },
+  "lotus-mandala-both-palms": {
+    "width": 960,
+    "height": 1280,
+    "sizes": [
+      480,
+      960
+    ],
+    "lqip": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAADwAwCdASoQABUAPu1iqU2ppaOiMAgBMB2JbACdMoGv/gJPraPyRCYAAP7p/SvxR+yZWI12riTkmn2KMc128iZNN7BPR4SBiXna79Imvirs59GzLqj7RTbSwpWIXK/DSxg9nO5zul2oFdl/VQc/jzJKTGCGgRRWc4TeaUKpQZzAAA=="
+  },
+  "minimal-back-hands-jewel": {
+    "width": 960,
+    "height": 1280,
+    "sizes": [
+      480,
+      960
+    ],
+    "lqip": "data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAACQBACdASoQABUAPu1iqU2ppaQiMAgBMB2JbACdMoRwIsAA7YAaZt/L6rA3sgAA/ql791GzJR7mWN9uHuVf/UDhUKOZP1o0l0fHcdzTsq65hCa9qKUR71uPNDtVYdQE+Czm0P9BkdBShEzcFUhB/MASUjmio4BGaNNuXj3n2bPeOy44V2V2j5hIAAA="
+  },
+  "minimal-kids-back-hand-vine": {
+    "width": 960,
+    "height": 1280,
+    "sizes": [
+      480,
+      960
+    ],
+    "lqip": "data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwBACdASoQABUAPu1iqk2ppaQiMAgBMB2JbACdMoACNDrJNWsepz0hBdAA/uxaqP79NwDeQQsH0FFpYpMopbwXewTyNreYZgGj08FhqMUtDG/X8R8cY2cxea0EjWMY24SpGmq9nMtwscZvGJ9wBTznayJSQ7GpkB6eTaQAAAA="
+  },
+  "minimal-rose-palm": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAAAQBACdASoQABUAPu1iqU2ppaOiMAgBMB2JagCdMoACPr2mHkyqE8cC2AD+icUf+o1sJnfIrBxvFTxy665xQjtVP4abvijjiSMzzLBaSvQBNqczw0JLalACjIi8u6TBKlEfzTcUdz4DALykPlB+195DT3l3kq0ldKyAAA=="
+  },
+  "paste-lotus-palm": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAABwBACdASoQABUAPu1iqU2ppaOiMAgBMB2JZACsB3gAmxV1tawyVTj0BBs26AD9tb+IjCK/zj5J9KyYBjLPvDnr3LuPqp1sNW0doPs5UctnGpL0VM5N38+n+NjV98PGms1vOyPfBQGc+b5kL5t8StfbF2ANtOnkVZHVHiBoPxqLzK0AAAA="
+  },
+  "stain-deep-lotus-palm": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAABwBACdASoQABUAPu1iqU2ppaOiMAgBMB2JZgCsIDaDgCXDHIjJk0Tc/PR9AAD7+E7ad9A7wHYrh0vZiIqUCklkZvduqsKseJOPQAG6HEXkOq2ljYn/d1nC7ZU/t/di50KMvtNlCVbFipNaS55S+3uOzC9qppdB0AaQ7TdMmhuAAA=="
+  },
+  "stain-reveal-lotus-palm": {
+    "width": 1500,
+    "height": 2000,
+    "sizes": [
+      480,
+      960,
+      1500
+    ],
+    "lqip": "data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAAAwBACdASoQABUAPu1iqU2ppaOiMAgBMB2JbACdMoRwAB/nJ+aW8f9D/PYA/sAio1a5FYrOlu20ZRE6B85ED7YaqXbwSDPnw+mfgWD+XKOVWYhIFVxReaiSRUVdP/NBvuTAQNSjiGLuKWGdd6CtGIAA"
   }
 }

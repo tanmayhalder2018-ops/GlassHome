@@ -160,7 +160,7 @@ export function LightboxProvider({ children }: { children: ReactNode }) {
               <a
                 className="lightbox__enquire"
                 href={whatsappLink(
-                  `Hello Trisha! I saw the "${item.title}" design on your Mehendi by Trisha website and would love something similar. Could you please share your availability and pricing?`,
+                  `Hello Trisha! I saw the "${item.title}" design on The Henna Atelier website and would love something similar. Could you please share your availability and pricing?`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

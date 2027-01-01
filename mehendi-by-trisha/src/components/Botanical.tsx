@@ -165,3 +165,19 @@ export function Ornament({ className }: { className?: string }) {
     </div>
   )
 }
+
+/** Kolka (paisley) line art — used very faintly in section corners. */
+export function Kolka({ className, style, delay = 0 }: ArtProps) {
+  return (
+    <svg className={`art kolka ${className ?? ''}`} style={style} viewBox="0 0 200 260" fill="none" aria-hidden="true">
+      <m.path d="M120 250 C 40 240, 10 170, 40 110 C 70 50, 150 40, 170 90 C 190 140, 150 180, 110 160 C 80 145, 90 105, 120 110" {...draw(delay, 2.6)} />
+      <m.path d="M118 232 C 58 222, 34 170, 56 122 C 78 74, 140 66, 154 100 C 166 130, 140 152, 116 140" {...draw(delay + 0.3, 2.4)} />
+      <m.path d="M120 110 C 130 112, 134 124, 126 130 C 118 136, 108 128, 112 120" {...draw(delay + 0.8, 1)} />
+      <m.path d="M170 90 C 182 70, 178 40, 160 20 C 156 40, 160 60, 170 90 Z" {...draw(delay + 1, 1.2)} />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <m.circle key={i} cx={52 + i * 16} cy={228 - i * 22 + (i > 2 ? i * 4 : 0)} r="2.2" {...draw(delay + 1.2 + i * 0.08, 0.4)} />
+      ))}
+      <m.path d="M70 150 C 80 140, 96 142, 100 154 M76 176 C 88 166, 104 168, 106 180 M88 200 C 100 192, 114 196, 114 206" {...draw(delay + 1.1, 1.2)} />
+    </svg>
+  )
+}

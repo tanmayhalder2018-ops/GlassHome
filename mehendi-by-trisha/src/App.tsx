@@ -1,19 +1,17 @@
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion'
 import { Navbar } from './components/Navbar'
 import { Hero } from './components/Hero'
-import { Highlights } from './components/Highlights'
-import { ArtistIntroduction } from './components/ArtistIntroduction'
-import { Services } from './components/Services'
 import { Gallery } from './components/Gallery'
-import { BrandStory } from './components/BrandStory'
-import { BookingForm } from './components/BookingForm'
-import { Contact } from './components/Contact'
+import { ArtistIntroduction } from './components/ArtistIntroduction'
+import { Organic } from './components/Organic'
+import { Packages } from './components/Packages'
+import { ServiceAreas } from './components/ServiceAreas'
+import { Faq } from './components/Faq'
+import { Booking } from './components/Booking'
 import { Footer } from './components/Footer'
 import { FloatingWhatsApp } from './components/FloatingWhatsApp'
 import { Cursor } from './components/Cursor'
 import { LightboxProvider } from './components/Lightbox'
-import { ServiceAreas } from './components/ServiceAreas'
-import { Faq } from './components/Faq'
 
 export default function App() {
   return (
@@ -24,15 +22,13 @@ export default function App() {
           <Navbar />
           <main id="main">
             <Hero />
-            <Highlights />
-            <ArtistIntroduction />
-            <Services />
-            <ServiceAreas />
             <Gallery />
-            <BrandStory />
-            <BookingForm />
+            <ArtistIntroduction />
+            <Organic />
+            <Packages />
+            <ServiceAreas />
             <Faq />
-            <Contact />
+            <Booking />
           </main>
           <Footer />
           <FloatingWhatsApp />
