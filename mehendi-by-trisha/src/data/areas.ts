@@ -68,14 +68,14 @@ export interface Faq {
 
 export const FAQS: Faq[] = [
   {
-    q: 'Where is Mehendi by Trisha based?',
+    q: 'Where is The Henna Atelier by Trisha based?',
     a: 'Trisha is a bridal and custom mehendi artist based in Maslandapur, North 24 Parganas, West Bengal. She comes to your home or event venue for bookings.',
     link: { href: '#about', label: 'Meet Trisha' },
   },
   {
     q: 'Do you provide bridal mehendi in Barasat, Madhyamgram and Bongaon?',
     a: 'Yes. Trisha accepts bridal, engagement and custom mehendi bookings in Barasat, Madhyamgram, Bongaon and other towns of North 24 Parganas, at your home or venue. Share your date and location on WhatsApp to check availability.',
-    link: { href: '#services', label: 'See bridal mehendi' },
+    link: { href: '#packages', label: 'See bridal mehendi' },
   },
   {
     q: 'Do you take bookings in Nadia — Ranaghat, Kalyani, Santipur or Majhergram?',
@@ -90,7 +90,7 @@ export const FAQS: Faq[] = [
   {
     q: 'Can I get a custom design with names or initials?',
     a: 'Yes. Every design can be personalised — couple initials, names, motifs such as peacocks or lotuses, or a design based on a photo you love.',
-    link: { href: '#gallery', label: 'Browse the gallery' },
+    link: { href: '#portfolio', label: 'Browse the gallery' },
   },
   {
     q: 'How do I book and get the price?',

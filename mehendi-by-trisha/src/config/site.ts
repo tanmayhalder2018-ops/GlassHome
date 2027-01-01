@@ -12,7 +12,7 @@
 export const WHATSAPP_NUMBER = '919732717192'
 
 export const DEFAULT_WHATSAPP_MESSAGE =
-  'Hello Trisha! I visited your Mehendi by Trisha website and would like to enquire about booking your mehendi services. Please share your availability and pricing.'
+  'Hello Trisha! I visited your The Henna Atelier website and would like to enquire about booking your mehendi services. Please share your availability and pricing.'
 
 /**
  * Social links. Leave a value as an empty string ('') to hide that link.
@@ -33,7 +33,14 @@ export const SOCIAL = {
 export const MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=Maslandapur%2C+West+Bengal'
 
 export const BUSINESS = {
-  name: 'Mehendi by Trisha',
+  /** Brand shown on the site. */
+  name: 'The Henna Atelier',
+  /** Full brand line, used in titles and messages. */
+  fullName: 'The Henna Atelier by Trisha',
+  /** Earlier brand name — kept so people searching for it still find the site. */
+  alternateName: 'Mehendi by Trisha',
+  domain: 'mehendibytrisha.in',
+  phoneDisplay: '+91 97327 17192',
   artist: 'Trisha',
   locality: 'Maslandapur',
   region: 'West Bengal',
@@ -58,15 +65,14 @@ export function whatsappLink(message: string = DEFAULT_WHATSAPP_MESSAGE): string
 
 export function serviceEnquiry(service: string): string {
   return whatsappLink(
-    `Hello Trisha! I visited your Mehendi by Trisha website and I'm interested in ${service}. Could you please share your availability and pricing?`,
+    `Hello Trisha! I visited your The Henna Atelier website and I'm interested in ${service}. Could you please share your availability and pricing?`,
   )
 }
 
 export const NAV_LINKS = [
-  { id: 'about', label: 'About' },
-  { id: 'services', label: 'Services' },
-  { id: 'gallery', label: 'Gallery' },
-  { id: 'areas', label: 'Areas' },
-  { id: 'faq', label: 'FAQ' },
+  { id: 'home', label: 'Home' },
+  { id: 'portfolio', label: 'Portfolio' },
+  { id: 'packages', label: 'Packages' },
+  { id: 'organic', label: 'Organic Henna' },
   { id: 'contact', label: 'Contact' },
 ] as const

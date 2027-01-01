@@ -29,7 +29,7 @@ export const CATEGORY_LABELS: Record<'all' | Category, string> = {
   bridal: 'Bridal',
   arabic: 'Arabic',
   traditional: 'Traditional',
-  minimal: 'Minimal',
+  minimal: 'Minimalist',
   festive: 'Festive',
 }
 
@@ -43,6 +43,22 @@ export interface GalleryItem {
 }
 
 export const GALLERY: GalleryItem[] = [
+  {
+    slug: 'bridal-full-arm-geometric',
+    title: 'The Heirloom Arm',
+    alt: 'Full-length bridal mehendi from fingertips to elbow with geometric lattice, mandala florals, paisleys and swirl panels',
+    caption: 'Fingertip to elbow — lattice, mandala florals and bold swirl panels.',
+    categories: ['bridal'],
+    focus: 'center 40%',
+  },
+  {
+    slug: 'bridal-feet-lotus-motif',
+    title: 'Bridal Feet',
+    alt: 'Bridal feet mehendi with a lotus motif on each foot, intricate toes and a fine border, on purple embroidered fabric',
+    caption: 'Lotus motifs and intricate toes to complete the bridal look.',
+    categories: ['bridal'],
+    focus: 'center 45%',
+  },
   {
     slug: 'bridal-peacock-elephant-palm',
     title: 'The Royal Peacock',
@@ -123,11 +139,59 @@ export const GALLERY: GalleryItem[] = [
     categories: ['minimal'],
     focus: 'center 35%',
   },
+  {
+    slug: 'lotus-mandala-both-palms',
+    title: 'Twin Lotus Mandalas',
+    alt: 'Matching lotus mandala mehendi on both palms with lotus wrist cuffs and swirl motifs on every finger',
+    caption: 'Matching lotus mandalas with lotus wrist cuffs.',
+    categories: ['traditional'],
+    focus: 'center 40%',
+  },
+  {
+    slug: 'stain-deep-lotus-palm',
+    title: 'Deep Stain',
+    alt: 'Deep maroon henna stain on a palm with a scalloped floral half-hand design, a lotus and ring bands on the fingers',
+    caption: 'The rich, deep stain after the paste comes off.',
+    categories: ['traditional'],
+    focus: 'center 45%',
+  },
+  {
+    slug: 'arabic-paisley-palm',
+    title: 'Paisley Trail',
+    alt: 'Arabic-style mehendi trail of paisleys, leaves and small flowers across a palm',
+    caption: 'Bold paisleys and leaves flowing across the palm.',
+    categories: ['arabic'],
+    focus: 'center 40%',
+  },
+  {
+    slug: 'minimal-rose-palm',
+    title: 'Rose Sprigs',
+    alt: 'Minimal mehendi with a central floral motif on the palm and a rose with leaves on each finger',
+    caption: 'A central bloom with a rose on every finger.',
+    categories: ['minimal'],
+    focus: 'center 45%',
+  },
+  {
+    slug: 'minimal-back-hands-jewel',
+    title: 'Jewel Lines',
+    alt: 'Minimal back-hand mehendi on both hands with a jewellery-style scalloped line, a medallion and finger rings',
+    caption: 'Jewellery-inspired lines — light, quick and elegant.',
+    categories: ['minimal'],
+    focus: 'center 45%',
+  },
+  {
+    slug: 'minimal-kids-back-hand-vine',
+    title: 'Little Vines',
+    alt: 'Minimal mehendi on a child’s back hand with two rose clusters, leafy vines and beaded strings',
+    caption: 'Simple, pretty vines — perfect for little hands.',
+    categories: ['minimal'],
+    focus: 'center 40%',
+  },
 ]
 
 /** Non-gallery photos used elsewhere on the site. */
 export const CONES_SLUG = 'henna-cones'
-export const HERO_SLUG = 'bridal-peacock-elephant-palm'
+export const HERO_SLUG = 'bridal-feet-lotus-motif'
 
 /* ─────────── helpers (no need to edit below) ─────────── */
 
